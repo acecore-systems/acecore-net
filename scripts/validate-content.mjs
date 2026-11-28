@@ -100,7 +100,7 @@ async function validateCmsConfig() {
     'utf8',
   )
   const editor = await readFile(
-    path.join(root, 'functions/admin/api/_github-editor.ts'),
+    path.join(root, 'functions/admin/api/_cms-session.ts'),
     'utf8',
   )
   const githubApi = await readFile(
@@ -230,23 +230,21 @@ async function validateCmsConfig() {
       'CMS direct publish must validate projected author, tag, and media references across every locale before committing',
     )
   }
+  const loginExists = await fileExists('functions/admin/api/login.ts')
   if (
-    !editor.includes(
-      "grant.permission !== 'admin' && grant.permission !== 'write'",
-    ) ||
-    !editor.includes('getAcecoreGitHubId(request, env)') ||
-    !editor.includes('String(user.id) !== id') ||
-    !editor.includes('String(grant.user.id) !== id') ||
-    !graphql.includes(
-      'getGitHubEditor(request, env, { forceRefresh: true })',
-    ) ||
+    !editor.includes('__Host-') ||
+    !editor.includes('crypto.subtle.verify') ||
+    !editor.includes('getCmsEditor') ||
+    !graphql.includes('getCmsEditor(request, env)') ||
+    graphql.includes('getGitHubEditor') ||
+    !loginExists ||
     !config.includes('auth_methods: [pat]') ||
     config.includes('base_url:') ||
-    !adminInit.includes("token: 'acecore-id-access'")
+    !adminInit.includes("token: 'acecore-ad-session'")
   ) {
     fail(
       scope,
-      'CMS must authenticate AcecoreID and freshly validate the linked GitHub ID and repository push permission before each mutation',
+      'CMS must authenticate the AD session cookie on every proxy request and mutation',
     )
   }
   if (

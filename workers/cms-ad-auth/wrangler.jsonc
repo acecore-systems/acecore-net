@@ -1,0 +1,41 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "acecore-net-cms-ad-auth",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-10",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+  },
+  "vars": {
+    "LDAP_HOST": "100.96.0.6",
+    "LDAP_PORT": "389",
+    "LDAP_UPN_SUFFIX": "ad.acecore.dev",
+    "LDAP_BASE_DN": "DC=ad,DC=acecore,DC=dev",
+    "LDAP_EDITOR_GROUP": "GP-ACO-ADMIN",
+  },
+  // Workers VPC (beta): Samba AD DC へ Cloudflare Mesh 経由の生 TCP。connect() は平文のみ。
+  "vpc_networks": [
+    {
+      "binding": "AD_NETWORK",
+      "network_id": "cf1:network",
+      "remote": true,
+    },
+  ],
+  // namespace_id はアカウント内で一意の値。配信前に衝突確認。
+  "ratelimits": [
+    {
+      "name": "LOGIN_USER_LIMIT",
+      "namespace_id": "52101",
+      "simple": { "limit": 5, "period": 60 },
+    },
+    {
+      "name": "LOGIN_IP_LIMIT",
+      "namespace_id": "52102",
+      "simple": { "limit": 20, "period": 60 },
+    },
+  ],
+}

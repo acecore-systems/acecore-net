@@ -50,6 +50,61 @@
   background: rgb(255 255 255 / 12%);
 }
 
+.cms-session-bar {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(24rem, calc(100vw - 1.5rem));
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 999px;
+  color: #fff;
+  background: #00022b;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 18%);
+  font:
+    0.75rem/1.4 system-ui,
+    sans-serif;
+}
+
+.cms-session-bar__user {
+  min-width: 0;
+  overflow: hidden;
+  color: rgb(255 255 255 / 78%);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cms-session-bar form {
+  margin: 0;
+}
+
+.cms-session-bar button {
+  flex: none;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  color: #00022b;
+  background: #fff;
+  font:
+    700 0.75rem/1 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.cms-session-bar button:hover {
+  background: rgb(255 255 255 / 85%);
+}
+
+.cms-session-bar button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 @media (max-width: 40rem) {
   .cms-publish-notice {
     right: 0.75rem;

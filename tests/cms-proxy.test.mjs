@@ -4,13 +4,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import {
-  SignJWT,
-  exportJWK,
-  exportPKCS8,
-  generateKeyPair,
-  jwtVerify,
-} from 'jose'
+import { exportPKCS8, generateKeyPair, jwtVerify } from 'jose'
 
 import {
   clearGitHubAppTokenCacheForTests,
@@ -32,13 +26,17 @@ import {
 } from '../functions/admin/api/_cms-content-validator.ts'
 import { validateCmsBlogFreshness } from '../functions/admin/api/_cms-blog-freshness-validator.ts'
 import { validateProjectedCmsReferences } from '../functions/admin/api/_cms-reference-validator.ts'
+import {
+  CMS_SESSION_COOKIE,
+  CMS_SESSION_TTL_SECONDS,
+  createCmsSessionValue,
+} from '../functions/admin/api/_cms-session.ts'
 import { onRequestPost as handleGraphql } from '../functions/admin/api/graphql.ts'
 import { onRequest as handleGithubRest } from '../functions/admin/api/github/[[path]].ts'
 
 const originalFetch = globalThis.fetch
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
 const mainSha = 'a'.repeat(40)
-const oauthToken = 'test-oauth-token'
 const appToken = 'ghs_test-installation-token'
 const appClientId = 'Iv23acecorecms'
 const appInstallationId = '12345678'
@@ -48,10 +46,10 @@ const appPrivateKeyPem = await exportPKCS8(appPrivateKey)
 const githubDownloadedPrivateKeyPem = createPrivateKey(appPrivateKeyPem)
   .export({ format: 'pem', type: 'pkcs1' })
   .toString()
+const cmsSessionSecret =
+  'test-cms-proxy-session-secret-0123456789abcdef0123456789'
 const appEnv = {
-  CMS_ACCESS_AUD: 'cms-audience',
-  CMS_ACCESS_TEAM_DOMAIN: 'https://test.cloudflareaccess.com',
-  CMS_ACCESS_HOSTNAMES: 'acecore.net',
+  CMS_SESSION_SECRET: cmsSessionSecret,
   CMS_GITHUB_APP_CLIENT_ID: appClientId,
   CMS_GITHUB_APP_INSTALLATION_ID: appInstallationId,
   CMS_GITHUB_APP_PRIVATE_KEY: githubDownloadedPrivateKeyPem,
@@ -119,43 +117,9 @@ const unlistedContentPath =
     ? 'src/content/blog/en/example.md'
     : 'src/content/pages/unlisted.json'
 
-const editor = {
-  avatar_url: 'https://avatars.githubusercontent.com/u/1',
-  email: null,
-  html_url: 'https://github.com/editor',
-  id: 1,
-  login: 'editor',
-  name: null,
-  type: 'User',
-}
-
-const accessCertsUrl = 'https://test.cloudflareaccess.com/cdn-cgi/access/certs'
-const { privateKey: accessKey, publicKey: accessPublicKey } =
-  await generateKeyPair('RS256')
-const accessJwk = {
-  ...(await exportJWK(accessPublicKey)),
-  kid: 'access-key',
-  alg: 'RS256',
-}
-async function signAccessJwt(
-  custom = {
-    'https://acecore.net/claims/subject':
-      '11111111-1111-4111-8111-111111111111',
-    'https://acecore.net/claims/github-id': '1',
-  },
-  audience = 'cms-audience',
-  exp = '5m',
-) {
-  return new SignJWT({ type: 'app', custom })
-    .setProtectedHeader({ alg: 'RS256', kid: 'access-key' })
-    .setIssuer(appEnv.CMS_ACCESS_TEAM_DOMAIN)
-    .setAudience(audience)
-    .setSubject('22222222-2222-4222-8222-222222222222')
-    .setIssuedAt()
-    .setExpirationTime(exp)
-    .sign(accessKey)
-}
-const accessJwt = await signAccessJwt()
+const cmsEditor = { username: 'editor', displayName: 'Editor' }
+const cmsSessionToken = await createCmsSessionValue(appEnv, cmsEditor)
+const sessionCookie = `${CMS_SESSION_COOKIE}=${cmsSessionToken}`
 
 afterEach(() => {
   globalThis.fetch = originalFetch
@@ -838,7 +802,6 @@ test('mutationではcached tokenを使わずlive installation scopeを再確認�
 
       throw new Error(`Unexpected GitHub request: ${url} ${body}`)
     },
-    true,
     () => {
       tokenRequests += 1
     },
@@ -873,7 +836,7 @@ test('installation tokenの応答scopeが広い場合は拒否する', async () 
   )
 })
 
-test('Access認証がないrequestを拒否する', async () => {
+test('CMSセッションCookieがないrequestを401で拒否する', async () => {
   let called = false
   globalThis.fetch = async () => {
     called = true
@@ -882,69 +845,82 @@ test('Access認証がないrequestを拒否する', async () => {
 
   const response = await handleGraphql({
     env: appEnv,
-    request: graphqlRequest({ authorization: null }),
+    request: graphqlRequest({ cookie: null }),
   })
 
   assert.equal(response.status, 401)
   assert.equal(called, false)
 })
 
-test('署名・audience・期限・連携ID・旧bearer経路を検証する', async () => {
-  mockGitHub(async () => {
-    throw new Error('Unexpected operation')
-  })
-  for (const [token, status] of [
-    ['invalid', 401],
-    [await signAccessJwt(undefined, 'other-app'), 401],
-    [await signAccessJwt(undefined, undefined, '-5m'), 401],
-    [
-      await signAccessJwt({
-        'https://acecore.net/claims/subject':
-          '11111111-1111-4111-8111-111111111111',
-        'https://acecore.net/claims/github-id': '2',
-      }),
-      403,
-    ],
-  ]) {
-    const request = new Request('https://acecore.net/admin/api/github/user', {
-      headers: { 'Cf-Access-Jwt-Assertion': token },
-    })
-    assert.equal(
-      (await handleGithubRest({ env: appEnv, request })).status,
-      status,
-    )
+test('改ざん・期限切れ・旧認証ヘッダだけのCMSセッションを401で拒否する', async () => {
+  let called = false
+  globalThis.fetch = async () => {
+    called = true
+    throw new Error('GitHub must not be called')
   }
-  const request = new Request('https://acecore.net/admin/api/github/user', {
-    headers: { Authorization: 'Bearer old-github-token' },
-  })
-  assert.equal((await handleGithubRest({ env: appEnv, request })).status, 401)
-})
+  const expiredCookie = await expiredSessionCookie()
 
-test('権限応答の数値ID・login不一致を拒否しmaintainのbase writeは維持する', async () => {
-  for (const [user, permission, role, expected] of [
-    [{ ...editor, id: editor.id + 1 }, 'write', 'write', 502],
-    [{ ...editor, login: 'different-user' }, 'write', 'write', 502],
-    [editor, 'write', 'maintain', 200],
-    [editor, 'admin', 'admin', 200],
-    [editor, 'read', 'triage', 403],
+  for (const headers of [
+    { Cookie: tamperedSessionCookie() },
+    { Cookie: expiredCookie },
+    { 'Cf-Access-Jwt-Assertion': 'legacy-access-jwt' },
+    { Authorization: 'Bearer old-github-token' },
   ]) {
-    mockGitHub(async () => {
-      throw new Error('Unexpected CMS operation')
-    })
-    const baseFetch = globalThis.fetch
-    globalThis.fetch = async (input, init) =>
-      String(input).endsWith('/collaborators/editor/permission')
-        ? jsonResponse({ user, permission, role_name: role })
-        : baseFetch(input, init)
     const response = await handleGithubRest({
       env: appEnv,
       request: new Request('https://acecore.net/admin/api/github/user', {
-        headers: { 'Cf-Access-Jwt-Assertion': await signAccessJwt() },
+        headers,
       }),
     })
-    assert.equal(response.status, expected)
-    assert.equal((await response.text()).includes(appToken), false)
+    const result = await response.json()
+
+    assert.equal(response.status, 401)
+    assert.equal(result.code, 'CMS_AUTH_LOGIN_REQUIRED')
   }
+  assert.equal(called, false)
+})
+
+test('期限切れCMSセッションの保存は401で拒否しGitHubへ送らない', async () => {
+  let called = false
+  globalThis.fetch = async () => {
+    called = true
+    throw new Error('GitHub must not be called')
+  }
+
+  const response = await handleGraphql({
+    env: appEnv,
+    request: graphqlRequest({ cookie: await expiredSessionCookie() }),
+  })
+
+  assert.equal(response.status, 401)
+  assert.equal(called, false)
+})
+
+test('CMSセッションの編集者はGitHub user形状で返し、GitHubを呼ばない', async () => {
+  let called = false
+  globalThis.fetch = async () => {
+    called = true
+    throw new Error('GitHub must not be called')
+  }
+
+  const response = await handleGithubRest({
+    env: appEnv,
+    request: new Request('https://acecore.net/admin/api/github/user', {
+      headers: authorizationHeaders(),
+    }),
+  })
+
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), {
+    id: 0,
+    login: 'editor',
+    name: 'Editor',
+    email: null,
+    avatar_url: '',
+    html_url: '',
+    type: 'User',
+  })
+  assert.equal(called, false)
 })
 
 test('cookie認証の保存は別origin・origin欠落を拒否する', async () => {
@@ -956,21 +932,37 @@ test('cookie認証の保存は別origin・origin欠落を拒否する', async ()
   }
 })
 
-test('repositoryへのpush権限がないGitHub userを拒否する', async () => {
-  mockGitHub(async () => {
-    throw new Error('CMS operation must not continue')
-  }, false)
+test('CMSセッションの秘密が未設定または短い場合は503で拒否する', async () => {
+  let called = false
+  globalThis.fetch = async () => {
+    called = true
+    throw new Error('GitHub must not be called')
+  }
 
-  const response = await handleGraphql({
-    env: appEnv,
-    request: graphqlRequest(),
-  })
+  for (const secret of [undefined, 'short-secret']) {
+    const env = { ...appEnv, CMS_SESSION_SECRET: secret }
+    const response = await handleGithubRest({
+      env,
+      request: new Request('https://acecore.net/admin/api/github/user', {
+        headers: authorizationHeaders(),
+      }),
+    })
+    const result = await response.json()
 
-  assert.equal(response.status, 403)
-  assert.match((await response.json()).message, /write権限/)
+    assert.equal(response.status, 503)
+    assert.equal(result.code, 'CMS_SESSION_NOT_CONFIGURED')
+
+    const saveResponse = await handleGraphql({
+      env,
+      request: graphqlRequest(),
+    })
+
+    assert.equal(saveResponse.status, 503)
+  }
+  assert.equal(called, false)
 })
 
-test('専用GitHub App設定がなければOAuth tokenで保存を代行しない', async () => {
+test('専用GitHub App設定がなければCMS保存を代行しない', async () => {
   let cmsOperationCalled = false
 
   mockGitHub(async () => {
@@ -979,11 +971,7 @@ test('専用GitHub App設定がなければOAuth tokenで保存を代行しな�
   })
 
   const response = await handleGraphql({
-    env: {
-      CMS_ACCESS_AUD: appEnv.CMS_ACCESS_AUD,
-      CMS_ACCESS_TEAM_DOMAIN: appEnv.CMS_ACCESS_TEAM_DOMAIN,
-      CMS_ACCESS_HOSTNAMES: appEnv.CMS_ACCESS_HOSTNAMES,
-    },
+    env: { CMS_SESSION_SECRET: appEnv.CMS_SESSION_SECRET },
     request: graphqlRequest(),
   })
   const result = await response.json()
@@ -991,95 +979,6 @@ test('専用GitHub App設定がなければOAuth tokenで保存を代行しな�
   assert.equal(response.status, 503)
   assert.match(result.message, /GitHub App/)
   assert.equal(cmsOperationCalled, false)
-})
-
-test('mutation直前は以前の認可を使わずpush権限を再確認する', async () => {
-  let repositoryReads = 0
-  let mutationCalled = false
-
-  globalThis.fetch = async (input, init = {}) => {
-    const url = String(input)
-
-    if (url === accessCertsUrl) return jsonResponse({ keys: [accessJwk] })
-
-    if (url === 'https://api.github.com/user/' + editor.id)
-      return jsonResponse(editor)
-
-    if (url.endsWith('/collaborators/editor/permission')) {
-      repositoryReads += 1
-      return jsonResponse({
-        permission: repositoryReads === 1 ? 'write' : 'read',
-        role_name: repositoryReads === 1 ? 'write' : 'read',
-        user: editor,
-      })
-    }
-
-    if (
-      url ===
-      `https://api.github.com/app/installations/${appInstallationId}/access_tokens`
-    ) {
-      return jsonResponse({
-        token: appToken,
-        expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-        ...installationTokenScope,
-      })
-    }
-
-    if (url.endsWith('/graphql')) {
-      const body = JSON.parse(init.body)
-
-      if (/mutation CmsCommit/.test(body.query)) mutationCalled = true
-
-      return jsonResponse({
-        data: {
-          repository: {
-            ref: {
-              target: {
-                history: { nodes: [{ oid: mainSha, message: 'latest' }] },
-              },
-            },
-          },
-        },
-      })
-    }
-
-    throw new Error(`Unexpected GitHub request: ${url}`)
-  }
-
-  const readResponse = await handleGraphql({
-    env: appEnv,
-    request: graphqlReadRequest(
-      `
-        query($owner: String!, $repo: String!, $branch: String!) {
-          repository(owner: $owner, name: $repo) {
-            ref(qualifiedName: $branch) {
-              target {
-                ... on Commit {
-                  history(first: 1) { nodes { oid message } }
-                }
-              }
-            }
-          }
-        }
-      `,
-      {
-        owner: CMS_REPOSITORY.owner,
-        repo: CMS_REPOSITORY.name,
-        branch: 'main',
-      },
-    ),
-  })
-
-  assert.equal(readResponse.status, 200)
-
-  const mutationResponse = await handleGraphql({
-    env: appEnv,
-    request: graphqlRequest(),
-  })
-
-  assert.equal(mutationResponse.status, 403)
-  assert.equal(repositoryReads, 2)
-  assert.equal(mutationCalled, false)
 })
 
 test('Sveltia CMS 0.191のlast-commit queryを許可する', async () => {
@@ -1217,7 +1116,7 @@ test('画像と本文をexpected HEAD付きの1 commitでmainへ直接保存す�
       )
       assert.match(
         body.variables.input.message.body,
-        /^GitHub editor: @editor\nCMS request: [0-9a-f-]{36}$/,
+        /^CMS-Editor: editor\nCMS request: [0-9a-f-]{36}$/,
       )
       assert.deepEqual(
         body.variables.input.fileChanges.additions.map(({ path }) => path),
@@ -1414,7 +1313,6 @@ test('既存記事のlastUpdated漏れはcommit前に422で拒否する', async 
 
       throw new Error(`Unexpected GitHub request: ${url}`)
     },
-    true,
     () => {},
     referenceFiles,
   )
@@ -1508,7 +1406,7 @@ test('応答喪失後もmainの1 commitが保存内容と完全一致すれば�
             sha: committedSha,
             parents: [{ sha: mainSha }],
             commit: {
-              message: `cms: update example\n\nGitHub editor: @editor\n${requestMarkerLine}`,
+              message: `cms: update example\n\nCMS-Editor: editor\n${requestMarkerLine}`,
               committer: { date: '2026-07-28T00:00:00Z' },
             },
           },
@@ -1624,7 +1522,7 @@ test('親path blobが一致してもrequest markerが違えば復旧しない', 
             parents: [{ sha: mainSha }],
             commit: {
               message:
-                'cms: update example\n\nGitHub editor: @other\nCMS request: 00000000-0000-4000-8000-000000000000',
+                'cms: update example\n\nCMS-Editor: other\nCMS request: 00000000-0000-4000-8000-000000000000',
               committer: { date: '2026-07-28T00:00:00Z' },
             },
           },
@@ -2355,43 +2253,12 @@ test('REST writeを認証前に拒否する', async () => {
 
 function mockGitHub(
   handler,
-  push = true,
   onTokenRequest = () => {},
   referenceFiles = defaultReferenceFiles,
 ) {
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input)
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : null
-
-    if (url === accessCertsUrl) return jsonResponse({ keys: [accessJwk] })
-
-    const userMatch = url.match(
-      /^https:\/\/api\.github\.com\/user\/([1-9][0-9]*)$/,
-    )
-    if (userMatch) {
-      assert.equal(
-        new Headers(init.headers).get('Authorization'),
-        `Bearer ${appToken}`,
-      )
-      const id = Number(userMatch[1])
-      return jsonResponse({
-        ...editor,
-        id,
-        login: id === editor.id ? editor.login : 'editor-' + id,
-      })
-    }
-
-    if (url === repositoryApi + '/collaborators/editor/permission') {
-      return jsonResponse({
-        permission: push ? 'write' : 'read',
-        role_name: push ? 'write' : 'read',
-        user: editor,
-      })
-    }
-
-    if (url.startsWith(repositoryApi + '/collaborators/')) {
-      return jsonResponse({ message: 'Not Found' }, 404)
-    }
 
     if (
       url ===
@@ -2498,7 +2365,7 @@ async function listFilesRecursively(relativeDirectory) {
 }
 
 function graphqlRequest({
-  authorization = `Bearer ${oauthToken}`,
+  cookie = sessionCookie,
   variables = {
     input: {
       branch: {
@@ -2524,7 +2391,7 @@ function graphqlRequest({
     Origin: 'https://acecore.net',
   })
 
-  if (authorization) headers.set('Cf-Access-Jwt-Assertion', accessJwt)
+  if (cookie) headers.set('Cookie', cookie)
 
   return new Request('https://acecore.net/admin/api/graphql', {
     method: 'POST',
@@ -2543,7 +2410,25 @@ function graphqlRequest({
 }
 
 function authorizationHeaders() {
-  return { 'Cf-Access-Jwt-Assertion': accessJwt, Origin: 'https://acecore.net' }
+  return { Cookie: sessionCookie, Origin: 'https://acecore.net' }
+}
+
+async function expiredSessionCookie() {
+  const expiredAt = Date.now() - (CMS_SESSION_TTL_SECONDS + 60) * 1000
+  const token = await createCmsSessionValue(appEnv, cmsEditor, expiredAt)
+
+  return `${CMS_SESSION_COOKIE}=${token}`
+}
+
+// 署名は元のまま payload の編集者だけを書き換え、署名検証で拒否されることを確認する
+function tamperedSessionCookie() {
+  const [payload, signature] = cmsSessionToken.split('.')
+  const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+  const forged = Buffer.from(
+    JSON.stringify({ ...claims, u: 'attacker' }),
+  ).toString('base64url')
+
+  return `${CMS_SESSION_COOKIE}=${forged}.${signature}`
 }
 
 function graphqlReadRequest(query, variables) {

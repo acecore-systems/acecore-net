@@ -6,7 +6,7 @@
 
 - GitHub repository: `acecore-systems/acecore-net`
 - CMS: Sveltia CMS
-- 編集者認証: AcecoreID / Cloudflare Access（[切替条件](../acecoreid-admin-migration.md)を満たしてから本番反映）
+- 編集者認証: 社内ADのユーザー名・パスワード（`GP-ACO-ADMIN`の所属者のみ。[切替条件](../cms-ad-login.md)を満たしてから本番反映）
 - repository actor: `acecore-net`専用GitHub App
 - publication branch: `main`
 - 保存API: 同一originの`/admin/api/github/*`と`/admin/api/graphql`
@@ -16,8 +16,8 @@
 
 ## 保存経路
 
-1. 編集者がAcecoreID経由でSveltia CMSへログインする。GitHub OAuthを二度実行しない。
-2. Pages FunctionsがAccess署名とAcecoreID連携GitHub数値IDを確認し、専用Appで現在の`acecore-net`のcollaborator一覧を照会してpush権限を確認する。保存直前にも再確認する。
+1. 編集者が社内ADのユーザー名とパスワードで`/admin/`にログインする。Pages Functionsがサービスバインディング`CMS_AUTH`経由でWorker `acecore-net-cms-ad-auth`を呼び、ADで認証したうえで`GP-ACO-ADMIN`（入れ子所属を含む）の所属を確認する。成功すると署名付きのセッションcookieを発行する。
+2. 編集権限はログイン時に判定する。以後の保存では、Pages Functionsがセッションcookieの署名と期限（8時間）を確認する。保存ごとにADへ再照会しない。
 3. Pages Functionsが専用GitHub Appから`acecore-net`だけに使える短期installation tokenを発行する。
 4. CMSのreadは、許可されたcontentとmediaのtree / blobだけを同一origin proxy経由で返す。
 5. 保存時はrepository、branch `main`、変更path、ファイル数、合計サイズ、編集開始時のHEADに加え、JSON / Markdown schema、画像の実形式、危険なHTMLやURLを同期検証する。SVGとPDFはCMSから保存できない。
@@ -45,7 +45,7 @@
 
 ## 認証と権限
 
-GitHub OAuthは編集者本人とrepositoryへのpush権限の確認にだけ使います。OAuth tokenをGitHub上の保存actorへ流用しません。
+編集者の認証にGitHub OAuthは使いません。保存actorは専用GitHub Appだけで、OAuth tokenを保存actorへ流用しません。
 
 専用GitHub Appは次の最小権限にします。
 
@@ -85,7 +85,7 @@ Batch回収時は変更・追加された翻訳ファイルだけをPrettierで�
 
 ## 検証
 
-`npm run validate:content`は、`main`、same-origin proxy、OAuth editor検証、専用GitHub App、expected-HEAD direct commit、`cms: ...` subject、CMS公開path、管理画面案内に加え、記事`articleId`のUUID・locale内一意性・同一slugの日本語sourceが存在する場合のlocale間一致を確認します。CMS direct commit直後は後続翻訳PRが完了するまで旧slugの翻訳記事やsource削除後の翻訳記事が一時的に残るため、その中間stateは許容します。既存記事の更新日はCMS proxyが保存前に検証し、Pull Requestと`main` pushでは`npm run validate:blog-freshness`も`articleId`の不変性と変更記事の更新日漏れを補完検証します。
+`npm run validate:content`は、`main`、same-origin proxy、ADセッションによる編集者検証、専用GitHub App、expected-HEAD direct commit、`cms: ...` subject、CMS公開path、管理画面案内に加え、記事`articleId`のUUID・locale内一意性・同一slugの日本語sourceが存在する場合のlocale間一致を確認します。CMS direct commit直後は後続翻訳PRが完了するまで旧slugの翻訳記事やsource削除後の翻訳記事が一時的に残るため、その中間stateは許容します。既存記事の更新日はCMS proxyが保存前に検証し、Pull Requestと`main` pushでは`npm run validate:blog-freshness`も`articleId`の不変性と変更記事の更新日漏れを補完検証します。
 
 ```powershell
 npm run test:cms

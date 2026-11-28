@@ -1,9 +1,9 @@
 import { CMS_REPOSITORY } from '../_cms-policy.ts'
 import {
-  getGitHubEditor,
-  type GitHubEditor,
+  getCmsEditor,
   type CmsEditorEnv,
-} from '../_github-editor.ts'
+  type CmsEditorUser,
+} from '../_cms-session.ts'
 import {
   GitHubApiError,
   copyGitHubResponse,
@@ -32,7 +32,7 @@ export const onRequest: PagesFunction<CmsEditorEnv> = async ({
   const proxyPath = getProxyPath(request)
 
   try {
-    const auth = await getGitHubEditor(request, env)
+    const auth = await getCmsEditor(request, env)
 
     if (proxyPath === 'user') {
       return handleCurrentUser({ auth, method })
@@ -66,7 +66,7 @@ async function handleCurrentUser({
   auth,
   method,
 }: {
-  auth: { user: GitHubEditor }
+  auth: { user: CmsEditorUser }
   method: string
 }) {
   if (method === 'HEAD') {
