@@ -35,6 +35,16 @@ Worker `acecore-net-cms-ad-auth` が次の順で判定する。
 - 未ログイン・期限切れは `GET /admin/api/github/user` が 401 `CMS_AUTH_LOGIN_REQUIRED` を返す。
 - ログアウトは `POST /admin/api/logout` で、Cookie を失効させて `/admin/` へ戻す。
 
+## cms-ai 連携（AI パネル）
+
+- `/admin/api/ai/*` は Pages Functions で CMS セッションを検証してから、サービスバインディング `CMS_AI` で cms-ai Worker へ転送する。
+- 転送時は `Cookie` を削除し、代わりに署名ヘッダー `X-Acecore-Cms-Editor-Assertion` を付ける。クライアントが送った同名のヘッダーは置き換える。
+- 署名は `functions/admin/api/_cms-ai-assertion.ts` が作る。ヘッダーの仕様（payload、TTL 60 秒、検証）は cms-ai の `docs/ad-editor-assertion.md` を正とする。
+- 秘密は Pages の secret `CMS_AI_EDITOR_ASSERTION_SECRET` と、cms-ai の secret `CMS_AI_EDITOR_ASSERTION_SECRET_ACECORE_NET` で同じ値を使う（32 バイト以上）。どちらかが未設定の場合、Pages は 503 `CMS_AI_ASSERTION_NOT_CONFIGURED` を返し、cms-ai は 503 を返す。値は repository・ログ・チャットへ書かない。
+- AD 編集者は一律に role `editor` として扱う。会話の所有者（`requested_by`）は `<ADユーザー名（小文字）>@ad.acecore.dev` になる。
+- Access 時代の会話は所有者のメールが異なるため、この方式では引き継がれない。利用者へ案内する。
+- 署名は要求ごとに作り、60 秒で失効する。
+
 ## 監査
 
 - 保存は専用 GitHub App（`acecore-net` だけにインストール、Contents: Read and write、Metadata: Read-only）が行う。OAuth token は保存 actor に使わない。
@@ -56,10 +66,12 @@ Worker `acecore-net-cms-ad-auth` が次の順で判定する。
 
 1. Worker `acecore-net-cms-ad-auth` を配信する（`npm run deploy:cms-ad-auth`）。配信には Connectivity Directory Admin と Bind の両方の権限を持つ API トークンが必要（acecore-crm での実測）。配信前に、`ratelimits` の namespace_id（52101・52102）がアカウント内で衝突しないことを確認する。
 2. Pages の production に secret `CMS_SESSION_SECRET`（32 バイト以上のランダム値）を設定する。
-3. Pages を配信する。`CMS_AUTH` サービスバインディングが Worker `acecore-net-cms-ad-auth` を指していることを確認する。
+3. 「cms-ai 連携」の (a) を行う（cms-ai に secret を設定し、cms-ai を配信する）。続けて (b) を行う（Pages の production に secret `CMS_AI_EDITOR_ASSERTION_SECRET` を設定し、Pages を配信する）。(a) より前に Pages を配信しない。Pages 配信後、`CMS_AUTH` サービスバインディングが Worker `acecore-net-cms-ad-auth` を指していることを確認する。
 4. `/admin/` で AD ログインと保存を確認する。編集権限のないユーザーと無効アカウントが拒否されること、保存したコミット本文に `CMS-Editor:` が入ることを確認する。
-5. 上記が通ってから Cloudflare Access アプリを外す。先に外すと `/admin/` の静的画面と API が一時的に保護されないため、順序は「配信 → 確認 → Access 解除」とする。
-6. `cms-ai` Worker が Access JWT を前提にしていないか確認する。`/admin/api/ai/*` は新しいセッションで保護されるが、cms-ai 側の認証契約は未確認。
+5. 「cms-ai 連携」の (c)〜(e) を次の順序で行う。途中の確認が通らない場合は次へ進まない。
+   - (c) `/admin/` の AI パネルを、受け入れ確認の AI 項目で確認する。
+   - (d) 上記 4 と (c) が通ってから Cloudflare Access アプリを外す。先に外すと `/admin/` の静的画面と API が一時的に保護されないため、順序は「配信 → 確認 → Access 解除」とする。
+   - (e) cms-ai リポジトリの `wrangler.jsonc` にある `CMS_AI_SITE_AUDIENCES` から `acecore-net` の audience を外し、cms-ai を再配信する。この変更は cms-ai リポジトリの別 PR で行う。
 
 ## 受け入れ確認
 
@@ -72,10 +84,17 @@ Worker `acecore-net-cms-ad-auth` が次の順で判定する。
 - [ ] ログアウト後は `GET /admin/api/github/user` が 401 を返す。8 時間経過後も再ログインが求められる。
 - [ ] 保存したコミットの subject が `cms: ...`、actor が専用 GitHub App、本文に `CMS-Editor: <ADユーザー名>` がある。
 - [ ] Access 解除後、Access なしで `/admin/` のログイン画面が表示され、`/admin/api/*` が保護されている。
+- [ ] AD ログイン後に AI パネルを開くと、会話一覧が表示され、role が `editor` と表示される。
+- [ ] AI パネルから送信した依頼が cms-ai の job として進み、結果（回答、または確認用 Pull Request）が AI パネルに表示される。自動マージされない。
+- [ ] 保存された会話の所有者が `<ADユーザー名（小文字）>@ad.acecore.dev` になっている。
+- [ ] CMS にログインしていない状態で AI パネルを開くと、CMS へのログインを促すメッセージと `/admin/` へのリンクが表示される。
+- [ ] `CMS_AI_EDITOR_ASSERTION_SECRET` を外した状態（または cms-ai 側と値を違えた状態）で、AI パネルがログイン導線を出さずにエラーを表示する。確認後は元の値に戻す。
+- [ ] (e) の後も AI パネルが動き、cms-ai の `CMS_AI_SITE_AUDIENCES` に `acecore-net` が残っていないことを確認する。
 
 ## 残件
 
-- `public/admin/ai-panel.js` の認証案内は Cloudflare Access 前提の文言と導線のまま。cms-ai 側の確認と合わせて対応する。
+- AI パネルの認証案内は CMS ログインの導線へ更新済み。本番での AI パネルの確認（受け入れ確認の AI 項目）は未実施。
+- Access 時代の AI 会話は所有者のメールが変わるため引き継がれない。利用者への案内文を用意する。
 - 権限取消の反映は既存セッションの期限（最長 8 時間）まで遅れる。切替前に、この遅れを許容するか、取消時にセッションを失効させる手順を用意するか決める。
 
 ローカルテストの成功は本番移行の完了ではない。本番切替は未実施であり、本番切替手順と受け入れ確認が完了するまで切替済みとみなさない。

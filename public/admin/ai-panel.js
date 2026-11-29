@@ -22,7 +22,7 @@
     '  <p class="cms-ai-panel__description">質問とサイト修正を、同じ会話で続けられます。</p></div>',
     '  <button class="cms-ai-panel__close" type="button" aria-label="CMS AIパネルを閉じる">×</button>',
     '</header>',
-    '<div class="cms-ai-auth" hidden><p class="cms-ai-auth__message">CMS AIを使うにはログインが必要です。</p><a class="cms-ai-auth__link" href="#">CMS AIにログイン</a></div>',
+    '<div class="cms-ai-auth" hidden><p class="cms-ai-auth__message">CMS AIを使うにはCMSへのログインが必要です。</p><a class="cms-ai-auth__link" href="/admin/">CMSへログイン</a></div>',
     '<div class="cms-ai-panel__body" hidden>',
     '  <div class="cms-ai-conversation-bar">',
     '    <label>会話履歴<select class="cms-ai-conversation-select"><option value="">新しい会話</option></select></label>',
@@ -176,13 +176,14 @@
     session = null
     body.hidden = true
     auth.hidden = false
-    authMessage.textContent = readError(
-      error,
-      'CMS AIを使うにはCloudflare Accessへのログインと利用権限が必要です。',
-    )
-    const returnPath = window.location.pathname + window.location.search
-    authLink.href =
-      sessionEndpoint + '?redirect=' + encodeURIComponent(returnPath)
+    // 未ログインだけCMSのログイン画面への導線を出す。権限や連携設定の失敗はログインし直しでは直らない。
+    const loginRequired = error?.code === 'CMS_AUTH_LOGIN_REQUIRED'
+    let fallback = 'CMS AIを利用できません。時間をおいて再試行してください。'
+    if (loginRequired) fallback = 'CMS AIを使うにはCMSへのログインが必要です。'
+    else if (error?.status === 403)
+      fallback = 'CMS AIを使う利用権限がありません。'
+    authMessage.textContent = readError(error, fallback)
+    authLink.hidden = !loginRequired
   }
 
   async function loadConversationList() {
@@ -446,9 +447,10 @@
       const error = new Error(
         typeof payload.message === 'string'
           ? payload.message
-          : 'CMS AIへログインして利用権限を確認してください。',
+          : 'CMS AIの応答を確認できません。CMSへのログインを確認してから再試行してください。',
       )
       error.status = response.status
+      error.code = typeof payload.code === 'string' ? payload.code : ''
       throw error
     }
     return payload

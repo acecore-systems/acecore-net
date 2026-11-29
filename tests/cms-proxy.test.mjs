@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash, createPrivateKey } from 'node:crypto'
+import { createHash, createHmac, createPrivateKey } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { afterEach, test } from 'node:test'
@@ -31,6 +31,11 @@ import {
   CMS_SESSION_TTL_SECONDS,
   createCmsSessionValue,
 } from '../functions/admin/api/_cms-session.ts'
+import {
+  CMS_AI_EDITOR_ASSERTION_HEADER,
+  createCmsAiEditorAssertion,
+} from '../functions/admin/api/_cms-ai-assertion.ts'
+import { onRequest as handleAi } from '../functions/admin/api/ai/[[path]].ts'
 import { onRequestPost as handleGraphql } from '../functions/admin/api/graphql.ts'
 import { onRequest as handleGithubRest } from '../functions/admin/api/github/[[path]].ts'
 
@@ -120,6 +125,15 @@ const unlistedContentPath =
 const cmsEditor = { username: 'editor', displayName: 'Editor' }
 const cmsSessionToken = await createCmsSessionValue(appEnv, cmsEditor)
 const sessionCookie = `${CMS_SESSION_COOKIE}=${cmsSessionToken}`
+const cmsAiAssertionSecret =
+  'test-cms-ai-editor-assertion-secret-0123456789abcdef'
+// cms-ai の tests/editor-assertion.test.ts と同一の固定ベクタ
+const cmsAiVectorSecret =
+  'cms-ai-editor-assertion-test-vector-secret-0123456789'
+const cmsAiVectorPayload =
+  '{"v":1,"site":"acecore-net","sub":"Taro.Yamada","m":"POST","p":"/admin/api/ai/jobs?x=1","iat":1800000000,"exp":1800000060}'
+const cmsAiVectorHeader =
+  'eyJ2IjoxLCJzaXRlIjoiYWNlY29yZS1uZXQiLCJzdWIiOiJUYXJvLllhbWFkYSIsIm0iOiJQT1NUIiwicCI6Ii9hZG1pbi9hcGkvYWkvam9icz94PTEiLCJpYXQiOjE4MDAwMDAwMDAsImV4cCI6MTgwMDAwMDA2MH0.V6oeLyMVBmM57f32i4L850ayCJl6D5rl2XkTXTGZw0A'
 
 afterEach(() => {
   globalThis.fetch = originalFetch
@@ -960,6 +974,134 @@ test('CMSセッションの秘密が未設定または短い場合は503で拒�
     assert.equal(saveResponse.status, 503)
   }
   assert.equal(called, false)
+})
+
+test('CMS AIへは編集者の署名ヘッダーだけを渡し、Cookieと利用者指定の署名は渡さない', async () => {
+  const cmsAi = aiFetcher()
+  const response = await handleAi({
+    env: aiEnv({ CMS_AI: cmsAi }),
+    request: aiRequest('https://acecore.net/admin/api/ai/jobs?x=1', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        [CMS_AI_EDITOR_ASSERTION_HEADER]: 'forged.value',
+      },
+      body: JSON.stringify({ instruction: '確認' }),
+    }),
+  })
+
+  assert.equal(response.status, 200)
+  assert.equal(cmsAi.calls.length, 1)
+  const forwarded = cmsAi.calls[0]
+  assert.equal(forwarded.url, 'https://acecore.net/admin/api/ai/jobs?x=1')
+  assert.equal(forwarded.method, 'POST')
+  assert.equal(forwarded.headers.get('Content-Type'), 'application/json')
+  assert.equal(forwarded.headers.get('Cookie'), null)
+  assert.equal(await forwarded.text(), JSON.stringify({ instruction: '確認' }))
+
+  const claims = readCmsAiAssertion(
+    forwarded.headers.get(CMS_AI_EDITOR_ASSERTION_HEADER),
+    cmsAiAssertionSecret,
+  )
+  assert.deepEqual(Object.keys(claims), [
+    'v',
+    'site',
+    'sub',
+    'm',
+    'p',
+    'iat',
+    'exp',
+  ])
+  assert.deepEqual(
+    {
+      v: claims.v,
+      site: claims.site,
+      sub: claims.sub,
+      m: claims.m,
+      p: claims.p,
+    },
+    {
+      v: 1,
+      site: 'acecore-net',
+      sub: 'editor',
+      m: 'POST',
+      p: '/admin/api/ai/jobs?x=1',
+    },
+  )
+  assert.equal(claims.exp - claims.iat, 60)
+})
+
+test('CMS AIはCMSにログインしていないrequestを401で拒否し、cms-aiへ転送しない', async () => {
+  const cmsAi = aiFetcher()
+  const cookies = [null, tamperedSessionCookie(), await expiredSessionCookie()]
+
+  for (const cookie of cookies) {
+    const response = await handleAi({
+      env: aiEnv({ CMS_AI: cmsAi }),
+      request: new Request('https://acecore.net/admin/api/ai/session', {
+        headers: cookie
+          ? { Cookie: cookie, 'Cf-Access-Jwt-Assertion': 'legacy-access-jwt' }
+          : { 'Cf-Access-Jwt-Assertion': 'legacy-access-jwt' },
+      }),
+    })
+    const result = await response.json()
+
+    assert.equal(response.status, 401)
+    assert.equal(result.code, 'CMS_AUTH_LOGIN_REQUIRED')
+  }
+  assert.equal(cmsAi.calls.length, 0)
+})
+
+test('CMS AIの署名秘密が未設定または短い場合は503で拒否し、cms-aiへ転送しない', async () => {
+  for (const secret of [undefined, 'short-secret']) {
+    const cmsAi = aiFetcher()
+    const response = await handleAi({
+      env: aiEnv({ CMS_AI: cmsAi, CMS_AI_EDITOR_ASSERTION_SECRET: secret }),
+      request: aiRequest('https://acecore.net/admin/api/ai/session'),
+    })
+    const result = await response.json()
+
+    assert.equal(response.status, 503)
+    assert.equal(result.code, 'CMS_AI_ASSERTION_NOT_CONFIGURED')
+    assert.equal(cmsAi.calls.length, 0)
+  }
+})
+
+test('CMS AIの署名ヘッダーは固定ベクタとbyte単位で一致し、Web Cryptoでも検証できる', async () => {
+  const header = await createCmsAiEditorAssertion(
+    cmsAiVectorSecret,
+    {
+      siteId: 'acecore-net',
+      username: 'Taro.Yamada',
+      method: 'POST',
+      pathAndQuery: '/admin/api/ai/jobs?x=1',
+    },
+    1800000000 * 1000,
+  )
+
+  assert.equal(header, cmsAiVectorHeader)
+
+  const [payload, signature] = header.split('.')
+  assert.equal(
+    Buffer.from(payload, 'base64url').toString('utf8'),
+    cmsAiVectorPayload,
+  )
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(cmsAiVectorSecret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  )
+  assert.equal(
+    await crypto.subtle.verify(
+      'HMAC',
+      key,
+      Buffer.from(signature, 'base64url'),
+      new TextEncoder().encode('cms-ai-editor-assertion.v1.' + payload),
+    ),
+    true,
+  )
 })
 
 test('専用GitHub App設定がなければCMS保存を代行しない', async () => {
@@ -2411,6 +2553,47 @@ function graphqlRequest({
 
 function authorizationHeaders() {
   return { Cookie: sessionCookie, Origin: 'https://acecore.net' }
+}
+
+function aiEnv(overrides = {}) {
+  return {
+    ...appEnv,
+    CMS_AI_EDITOR_ASSERTION_SECRET: cmsAiAssertionSecret,
+    ...overrides,
+  }
+}
+
+function aiRequest(url, { method = 'GET', headers = {}, body } = {}) {
+  return new Request(url, {
+    method,
+    headers: { ...authorizationHeaders(), ...headers },
+    body,
+  })
+}
+
+function aiFetcher(respond = () => jsonResponse({ ok: true })) {
+  const calls = []
+
+  return {
+    calls,
+    async fetch(request) {
+      calls.push(request)
+      return respond(request)
+    },
+  }
+}
+
+// 署名を独立に再計算して一致を確認し、検証済みの claims を返す
+function readCmsAiAssertion(value, secret) {
+  const match = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(value ?? '')
+
+  assert.ok(match, '署名ヘッダーの形式が不正です')
+  const expected = createHmac('sha256', secret)
+    .update('cms-ai-editor-assertion.v1.' + match[1])
+    .digest('base64url')
+  assert.equal(match[2], expected)
+
+  return JSON.parse(Buffer.from(match[1], 'base64url').toString('utf8'))
 }
 
 async function expiredSessionCookie() {
