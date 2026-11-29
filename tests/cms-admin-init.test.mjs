@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import vm from 'node:vm'
+import { load as parseHtml } from 'cheerio'
+import { load as parseYaml } from 'js-yaml'
 
 const source = await readFile(
   new URL('../public/admin/init.js', import.meta.url),
@@ -49,6 +51,20 @@ async function runAdminInit(response) {
   await new Promise((resolve) => setImmediate(resolve))
   return { appended, created, cmsCalls }
 }
+
+test('ログアウト完了画面からAcecore Accountで管理画面を開き直せる', async () => {
+  const admin = new URL('../public/admin/', import.meta.url)
+  const config = parseYaml(await readFile(new URL('config.yml', admin), 'utf8'))
+  assert.equal(config.logout_redirect_url, '/admin/signed-out/')
+  const page = parseHtml(
+    await readFile(new URL('signed-out/index.html', admin), 'utf8'),
+  )
+  assert.equal(
+    page('main a[href="/admin/"]').text(),
+    'Acecore Account でログイン',
+  )
+  assert.equal(page('script, form, input').length, 0)
+})
 
 test('認証診断を固定表示し連携確認とログイン更新を案内する', async () => {
   const { appended, created, cmsCalls } = await runAdminInit(
