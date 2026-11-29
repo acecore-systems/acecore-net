@@ -14,6 +14,7 @@ backend:
     uploadMedia: 'cms: upload "{{path}}"'
     deleteMedia: 'cms: delete media "{{path}}"'
 
+logout_redirect_url: /admin/signed-out/
 media_folder: /public/uploads
 public_folder: /uploads
 
