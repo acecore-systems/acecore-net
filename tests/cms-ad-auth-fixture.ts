@@ -8,12 +8,12 @@ import {
 } from '../workers/cms-ad-auth/src/ldap.ts'
 
 // Synthetic Samba AD DC. Every name, address and password below is fictional.
-export const suffix = 'example.local'
-export const baseDn = 'DC=example,DC=local'
+export const suffix = 'example.test'
+export const baseDn = 'DC=example,DC=test'
 export const editorGroupSam = 'GP-ACO-ADMIN'
-export const editorGroupDn = 'CN=GP-ACO-ADMIN,OU=Groups,DC=example,DC=local'
+export const editorGroupDn = 'CN=GP-ACO-ADMIN,OU=Groups,DC=example,DC=test'
 export const staffGroupSam = 'GP-ACO-STAFF'
-export const staffGroupDn = 'CN=GP-ACO-STAFF,OU=Groups,DC=example,DC=local'
+export const staffGroupDn = 'CN=GP-ACO-STAFF,OU=Groups,DC=example,DC=test'
 
 const decoder = new TextDecoder()
 const encoder = new TextEncoder()

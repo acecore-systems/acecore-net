@@ -10,11 +10,13 @@
     "enabled": true,
     "head_sampling_rate": 1,
   },
+  // AD の接続先は Worker secret。値はリポジトリに書かず、次のコマンドで設定する（値は入力時に対話で渡す）:
+  // npx wrangler secret put <NAME> --config workers/cms-ad-auth/wrangler.jsonc
+  "secrets": {
+    "required": ["LDAP_HOST", "LDAP_BASE_DN", "LDAP_UPN_SUFFIX"],
+  },
   "vars": {
-    "LDAP_HOST": "100.96.0.6",
     "LDAP_PORT": "389",
-    "LDAP_UPN_SUFFIX": "ad.acecore.dev",
-    "LDAP_BASE_DN": "DC=ad,DC=acecore,DC=dev",
     "LDAP_EDITOR_GROUP": "GP-ACO-ADMIN",
   },
   // Workers VPC (beta): Samba AD DC へ Cloudflare Mesh 経由の生 TCP。connect() は平文のみ。

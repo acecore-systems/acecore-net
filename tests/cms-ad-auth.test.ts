@@ -372,7 +372,7 @@ test('空の値は anonymous、空の名前と未対応の接頭辞は拒否す�
 const validSettings = {
   LDAP_HOST: '192.0.2.10',
   LDAP_PORT: '389',
-  LDAP_UPN_SUFFIX: 'Example.Local',
+  LDAP_UPN_SUFFIX: 'Example.Test',
   LDAP_BASE_DN: baseDn,
   LDAP_EDITOR_GROUP: editorGroupSam,
 }
@@ -381,7 +381,7 @@ test('ldapConfigFrom は完全な設定を受理し、ポート省略時は 389 
   assert.deepEqual(ldapConfigFrom(validSettings), {
     host: '192.0.2.10',
     port: 389,
-    upnSuffix: 'Example.Local',
+    upnSuffix: 'Example.Test',
     baseDn,
     editorGroup: editorGroupSam,
   })
@@ -391,14 +391,14 @@ test('ldapConfigFrom は完全な設定を受理し、ポート省略時は 389 
 test('ldapConfigFrom は不正・欠落の設定で null を返す（ログインは閉じたまま）', () => {
   const cases: [string, Record<string, string | undefined>][] = [
     ['空のホスト', { LDAP_HOST: '' }],
-    ['パスを含むホスト', { LDAP_HOST: 'dc.example.local/x' }],
+    ['パスを含むホスト', { LDAP_HOST: 'dc.example.test/x' }],
     ['ポートを含むホスト', { LDAP_HOST: 'dc:389' }],
     ['ポート 0', { LDAP_PORT: '0' }],
     ['ポート範囲外', { LDAP_PORT: '65536' }],
     ['ポートが数字でない', { LDAP_PORT: '38a' }],
     ['空の suffix', { LDAP_UPN_SUFFIX: '' }],
     ['ドットのない suffix', { LDAP_UPN_SUFFIX: 'local' }],
-    ['@ を含む suffix', { LDAP_UPN_SUFFIX: '@example.local' }],
+    ['@ を含む suffix', { LDAP_UPN_SUFFIX: '@example.test' }],
     ['空の baseDn', { LDAP_BASE_DN: '' }],
     ['= を含まない baseDn', { LDAP_BASE_DN: 'example' }],
     ['制御文字を含む baseDn', { LDAP_BASE_DN: 'DC=a\n,DC=b' }],
@@ -541,7 +541,7 @@ test('形式不正・空パスワード・長すぎるパスワードはネッ�
     ['al ice', 'pw'],
     ['alice)(cn=*', 'pw'],
     ['a'.repeat(65), 'pw'],
-    ['alice@example.local', 'pw'],
+    ['alice@example.test', 'pw'],
     ['日本語', 'pw'],
   ]
   for (const [username, value] of inputs) {
@@ -611,7 +611,7 @@ test('3 バイトずつ分割された応答を組み立てて判定する', asy
 })
 
 test('グループ DN の特殊文字は memberOf フィルタ内でエスケープされる', async () => {
-  const group = 'CN=Crm*Admins\\x,OU=Groups,DC=example,DC=local'
+  const group = 'CN=Crm*Admins\\x,OU=Groups,DC=example,DC=test'
   const directory = createFakeDirectory({
     users: { ...defaultUsers(), alice: { password, groups: [group] } },
     editorGroupDn: group,
@@ -702,7 +702,7 @@ test('sAMAccountName と異なる UPN で入力された名前は invalid', asyn
 })
 
 test('WhoAmI の DN（大文字小文字が異なっても baseDn 配下）を基底に 1 件を読む', async () => {
-  const dn = 'CN=alice,CN=Users,DC=EXAMPLE,DC=LOCAL'
+  const dn = 'CN=alice,CN=Users,DC=EXAMPLE,DC=TEST'
   const directory = createFakeDirectory({
     users: defaultUsers(),
     whoAmI: { dn },
@@ -1062,6 +1062,32 @@ test('設定不足・AD_NETWORK の不備は 503 で、制限にも接続にも�
     { LDAP_EDITOR_GROUP: undefined, LOGIN_USER_LIMIT: userLimit },
     { AD_NETWORK: undefined, LOGIN_USER_LIMIT: userLimit },
     { AD_NETWORK: {}, LOGIN_USER_LIMIT: userLimit },
+  ]
+  for (const overrides of cases) {
+    const response = await worker.fetch(
+      post({ username: 'alice', password }),
+      workerEnv(directory, overrides),
+    )
+    assert.equal(response.status, 503)
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      reason: 'unavailable',
+    })
+  }
+  assert.equal(directory.connections.length, 0)
+  assert.equal(userLimit.keys.length, 0)
+})
+
+test('secret 未設定（LDAP_HOST・LDAP_BASE_DN・LDAP_UPN_SUFFIX が欠落・空）は安全に失敗し、制限にも接続にも触れない', async () => {
+  const directory = createFakeDirectory({ users: defaultUsers() })
+  const userLimit = countingLimiter(5)
+  const cases: Record<string, unknown>[] = [
+    { LDAP_HOST: undefined, LOGIN_USER_LIMIT: userLimit },
+    { LDAP_BASE_DN: undefined, LOGIN_USER_LIMIT: userLimit },
+    { LDAP_UPN_SUFFIX: undefined, LOGIN_USER_LIMIT: userLimit },
+    { LDAP_HOST: '', LOGIN_USER_LIMIT: userLimit },
+    { LDAP_BASE_DN: '', LOGIN_USER_LIMIT: userLimit },
+    { LDAP_UPN_SUFFIX: '', LOGIN_USER_LIMIT: userLimit },
   ]
   for (const overrides of cases) {
     const response = await worker.fetch(
