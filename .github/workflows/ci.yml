@@ -57,6 +57,9 @@ jobs:
       - name: Test CMS OAuth Worker
         run: npm run test:cms-auth
 
+      - name: Validate CMS AD auth Worker
+        run: npm run test:cms-ad-auth && npm run types:cms-ad-auth:check && npm run typecheck:cms-ad-auth && npm run check:cms-ad-auth
+
       - name: Validate contact email Worker
         run: npm run test:contact-email && npm run types:contact-email:check && npm run typecheck:contact-email && npm run check:contact-email
 

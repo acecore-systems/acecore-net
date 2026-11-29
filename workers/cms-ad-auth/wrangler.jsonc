@@ -1,0 +1,43 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "acecore-net-cms-ad-auth",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-10",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+  },
+  // AD の接続先は Worker secret。値はリポジトリに書かず、次のコマンドで設定する（値は入力時に対話で渡す）:
+  // npx wrangler secret put <NAME> --config workers/cms-ad-auth/wrangler.jsonc
+  "secrets": {
+    "required": ["LDAP_HOST", "LDAP_BASE_DN", "LDAP_UPN_SUFFIX"],
+  },
+  "vars": {
+    "LDAP_PORT": "389",
+    "LDAP_EDITOR_GROUP": "GP-ACO-ADMIN",
+  },
+  // Workers VPC (beta): Samba AD DC へ Cloudflare Mesh 経由の生 TCP。connect() は平文のみ。
+  "vpc_networks": [
+    {
+      "binding": "AD_NETWORK",
+      "network_id": "cf1:network",
+      "remote": true,
+    },
+  ],
+  // namespace_id はアカウント内で一意の値。配信前に衝突確認。
+  "ratelimits": [
+    {
+      "name": "LOGIN_USER_LIMIT",
+      "namespace_id": "52101",
+      "simple": { "limit": 5, "period": 60 },
+    },
+    {
+      "name": "LOGIN_IP_LIMIT",
+      "namespace_id": "52102",
+      "simple": { "limit": 20, "period": 60 },
+    },
+  ],
+}

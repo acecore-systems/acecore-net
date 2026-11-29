@@ -31,9 +31,9 @@
 - 翻訳ファイルは `src/i18n/translations/{locale}.json` に集約されている。日本語 source のキー構造と翻訳側のキー構造を揃える。
 - サイト文言を CMS から編集可能にする場合は `public/admin/config.yml` も更新し、対応する JSON key とフィールド名を揃える。
 - CMS の日時、キャンペーン、告知、募集枠など期間制御が必要な情報は、表示開始と表示終了を CMS から扱える設計にする。
-- CMSログインはAcecoreIDのみとし、Cloudflare Accessの署名付きJWTから連携GitHub IDを取得する。専用GitHub Appで現在のrepository push権限を照会し、保存直前にも再確認する。メール・ユーザー名一致で代替せず、ブラウザのGitHub bearer tokenを受け付けない。外部設定と既存編集者の連携照合が済むまで本番切替は行わない。
+- CMSログインは社内Samba ADのユーザー名・パスワードとし、Pages Functionsがサービスバインディング `CMS_AUTH`（Worker `acecore-net-cms-ad-auth`、Workers VPC経由のLDAP）でADに認証する。編集できるのはADグループ `GP-ACO-ADMIN`（入れ子所属を含む）の所属者だけ。セッションはHMAC署名の `__Host-` cookie（8時間、`CMS_SESSION_SECRET`）とし、ブラウザのGitHub bearer tokenを受け付けない。GitHubアカウントやメール一致で代替しない。コミットのactorは専用GitHub Appのままで、本文に `CMS-Editor: <ADユーザー名>` を残す。Cloudflare Access / AcecoreIDは使わない。本番切替は[切替手順](docs/cms-ad-login.md)を満たすまで行わない。
 - CMS のrepository read/write actorは `acecore-net` だけにインストールした専用GitHub Appとし、OAuth tokenを保存actorへ流用しない。App権限はContentsのRead and write、MetadataのRead-onlyだけにする。
-- CMS のpublication branchは `main` にし、同一originのREST / GraphQL proxyがGitHub user、repository権限、書き込みpath、件数、容量、最新HEADを検証して、CMS管理対象だけをexpected-HEAD付きの1 commitで直接保存する。
+- CMS のpublication branchは `main` にし、同一originのREST / GraphQL proxyが署名済みADセッションの編集者、書き込みpath、件数、容量、最新HEADを検証して、CMS管理対象だけをexpected-HEAD付きの1 commitで直接保存する。
 - CMS保存前に、現在の`main` treeへ同一mutationの追加・変更・削除を投影し、全言語記事の著者、タグ、ローカル画像参照が投影後にも存在することを同期検証する。
 - ブログ記事の`articleId`はCMSが新規作成時に付与する不変UUIDとし、CMS UIではhiddenにする。同一記事の全localeで同じ値を維持し、slug変更では旧pathの削除と同じ保存内で`articleId`を引き継ぐ。
 - CMSでは`date`と`lastUpdated`の暦日時と前後関係を保存前に検証する。既存の`lastUpdated`は削除・巻き戻しできず、本文、`lastUpdated`以外のfrontmatter、または同一保存内のslugを変更する場合は以前より後へ進める。新規記事はCMSが`articleId`を自動付与し、`lastUpdated`は省略できる。

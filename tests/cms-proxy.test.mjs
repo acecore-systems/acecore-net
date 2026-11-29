@@ -1,16 +1,10 @@
 import assert from 'node:assert/strict'
-import { createHash, createPrivateKey } from 'node:crypto'
+import { createHash, createHmac, createPrivateKey } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { afterEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import {
-  SignJWT,
-  exportJWK,
-  exportPKCS8,
-  generateKeyPair,
-  jwtVerify,
-} from 'jose'
+import { exportPKCS8, generateKeyPair, jwtVerify } from 'jose'
 
 import {
   clearGitHubAppTokenCacheForTests,
@@ -32,13 +26,22 @@ import {
 } from '../functions/admin/api/_cms-content-validator.ts'
 import { validateCmsBlogFreshness } from '../functions/admin/api/_cms-blog-freshness-validator.ts'
 import { validateProjectedCmsReferences } from '../functions/admin/api/_cms-reference-validator.ts'
+import {
+  CMS_SESSION_COOKIE,
+  CMS_SESSION_TTL_SECONDS,
+  createCmsSessionValue,
+} from '../functions/admin/api/_cms-session.ts'
+import {
+  CMS_AI_EDITOR_ASSERTION_HEADER,
+  createCmsAiEditorAssertion,
+} from '../functions/admin/api/_cms-ai-assertion.ts'
+import { onRequest as handleAi } from '../functions/admin/api/ai/[[path]].ts'
 import { onRequestPost as handleGraphql } from '../functions/admin/api/graphql.ts'
 import { onRequest as handleGithubRest } from '../functions/admin/api/github/[[path]].ts'
 
 const originalFetch = globalThis.fetch
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
 const mainSha = 'a'.repeat(40)
-const oauthToken = 'test-oauth-token'
 const appToken = 'ghs_test-installation-token'
 const appClientId = 'Iv23acecorecms'
 const appInstallationId = '12345678'
@@ -48,10 +51,10 @@ const appPrivateKeyPem = await exportPKCS8(appPrivateKey)
 const githubDownloadedPrivateKeyPem = createPrivateKey(appPrivateKeyPem)
   .export({ format: 'pem', type: 'pkcs1' })
   .toString()
+const cmsSessionSecret =
+  'test-cms-proxy-session-secret-0123456789abcdef0123456789'
 const appEnv = {
-  CMS_ACCESS_AUD: 'cms-audience',
-  CMS_ACCESS_TEAM_DOMAIN: 'https://test.cloudflareaccess.com',
-  CMS_ACCESS_HOSTNAMES: 'acecore.net',
+  CMS_SESSION_SECRET: cmsSessionSecret,
   CMS_GITHUB_APP_CLIENT_ID: appClientId,
   CMS_GITHUB_APP_INSTALLATION_ID: appInstallationId,
   CMS_GITHUB_APP_PRIVATE_KEY: githubDownloadedPrivateKeyPem,
@@ -119,43 +122,18 @@ const unlistedContentPath =
     ? 'src/content/blog/en/example.md'
     : 'src/content/pages/unlisted.json'
 
-const editor = {
-  avatar_url: 'https://avatars.githubusercontent.com/u/1',
-  email: null,
-  html_url: 'https://github.com/editor',
-  id: 1,
-  login: 'editor',
-  name: null,
-  type: 'User',
-}
-
-const accessCertsUrl = 'https://test.cloudflareaccess.com/cdn-cgi/access/certs'
-const { privateKey: accessKey, publicKey: accessPublicKey } =
-  await generateKeyPair('RS256')
-const accessJwk = {
-  ...(await exportJWK(accessPublicKey)),
-  kid: 'access-key',
-  alg: 'RS256',
-}
-async function signAccessJwt(
-  custom = {
-    'https://acecore.net/claims/subject':
-      '11111111-1111-4111-8111-111111111111',
-    'https://acecore.net/claims/github-id': '1',
-  },
-  audience = 'cms-audience',
-  exp = '5m',
-) {
-  return new SignJWT({ type: 'app', custom })
-    .setProtectedHeader({ alg: 'RS256', kid: 'access-key' })
-    .setIssuer(appEnv.CMS_ACCESS_TEAM_DOMAIN)
-    .setAudience(audience)
-    .setSubject('22222222-2222-4222-8222-222222222222')
-    .setIssuedAt()
-    .setExpirationTime(exp)
-    .sign(accessKey)
-}
-const accessJwt = await signAccessJwt()
+const cmsEditor = { username: 'editor', displayName: 'Editor' }
+const cmsSessionToken = await createCmsSessionValue(appEnv, cmsEditor)
+const sessionCookie = `${CMS_SESSION_COOKIE}=${cmsSessionToken}`
+const cmsAiAssertionSecret =
+  'test-cms-ai-editor-assertion-secret-0123456789abcdef'
+// cms-ai の tests/editor-assertion.test.ts と同一の固定ベクタ
+const cmsAiVectorSecret =
+  'cms-ai-editor-assertion-test-vector-secret-0123456789'
+const cmsAiVectorPayload =
+  '{"v":1,"site":"acecore-net","sub":"Taro.Yamada","m":"POST","p":"/admin/api/ai/jobs?x=1","iat":1800000000,"exp":1800000060}'
+const cmsAiVectorHeader =
+  'eyJ2IjoxLCJzaXRlIjoiYWNlY29yZS1uZXQiLCJzdWIiOiJUYXJvLllhbWFkYSIsIm0iOiJQT1NUIiwicCI6Ii9hZG1pbi9hcGkvYWkvam9icz94PTEiLCJpYXQiOjE4MDAwMDAwMDAsImV4cCI6MTgwMDAwMDA2MH0.V6oeLyMVBmM57f32i4L850ayCJl6D5rl2XkTXTGZw0A'
 
 afterEach(() => {
   globalThis.fetch = originalFetch
@@ -838,7 +816,6 @@ test('mutationではcached tokenを使わずlive installation scopeを再確認�
 
       throw new Error(`Unexpected GitHub request: ${url} ${body}`)
     },
-    true,
     () => {
       tokenRequests += 1
     },
@@ -873,7 +850,7 @@ test('installation tokenの応答scopeが広い場合は拒否する', async () 
   )
 })
 
-test('Access認証がないrequestを拒否する', async () => {
+test('CMSセッションCookieがないrequestを401で拒否する', async () => {
   let called = false
   globalThis.fetch = async () => {
     called = true
@@ -882,69 +859,82 @@ test('Access認証がないrequestを拒否する', async () => {
 
   const response = await handleGraphql({
     env: appEnv,
-    request: graphqlRequest({ authorization: null }),
+    request: graphqlRequest({ cookie: null }),
   })
 
   assert.equal(response.status, 401)
   assert.equal(called, false)
 })
 
-test('署名・audience・期限・連携ID・旧bearer経路を検証する', async () => {
-  mockGitHub(async () => {
-    throw new Error('Unexpected operation')
-  })
-  for (const [token, status] of [
-    ['invalid', 401],
-    [await signAccessJwt(undefined, 'other-app'), 401],
-    [await signAccessJwt(undefined, undefined, '-5m'), 401],
-    [
-      await signAccessJwt({
-        'https://acecore.net/claims/subject':
-          '11111111-1111-4111-8111-111111111111',
-        'https://acecore.net/claims/github-id': '2',
-      }),
-      403,
-    ],
-  ]) {
-    const request = new Request('https://acecore.net/admin/api/github/user', {
-      headers: { 'Cf-Access-Jwt-Assertion': token },
-    })
-    assert.equal(
-      (await handleGithubRest({ env: appEnv, request })).status,
-      status,
-    )
+test('改ざん・期限切れ・旧認証ヘッダだけのCMSセッションを401で拒否する', async () => {
+  let called = false
+  globalThis.fetch = async () => {
+    called = true
+    throw new Error('GitHub must not be called')
   }
-  const request = new Request('https://acecore.net/admin/api/github/user', {
-    headers: { Authorization: 'Bearer old-github-token' },
-  })
-  assert.equal((await handleGithubRest({ env: appEnv, request })).status, 401)
-})
+  const expiredCookie = await expiredSessionCookie()
 
-test('権限応答の数値ID・login不一致を拒否しmaintainのbase writeは維持する', async () => {
-  for (const [user, permission, role, expected] of [
-    [{ ...editor, id: editor.id + 1 }, 'write', 'write', 502],
-    [{ ...editor, login: 'different-user' }, 'write', 'write', 502],
-    [editor, 'write', 'maintain', 200],
-    [editor, 'admin', 'admin', 200],
-    [editor, 'read', 'triage', 403],
+  for (const headers of [
+    { Cookie: tamperedSessionCookie() },
+    { Cookie: expiredCookie },
+    { 'Cf-Access-Jwt-Assertion': 'legacy-access-jwt' },
+    { Authorization: 'Bearer old-github-token' },
   ]) {
-    mockGitHub(async () => {
-      throw new Error('Unexpected CMS operation')
-    })
-    const baseFetch = globalThis.fetch
-    globalThis.fetch = async (input, init) =>
-      String(input).endsWith('/collaborators/editor/permission')
-        ? jsonResponse({ user, permission, role_name: role })
-        : baseFetch(input, init)
     const response = await handleGithubRest({
       env: appEnv,
       request: new Request('https://acecore.net/admin/api/github/user', {
-        headers: { 'Cf-Access-Jwt-Assertion': await signAccessJwt() },
+        headers,
       }),
     })
-    assert.equal(response.status, expected)
-    assert.equal((await response.text()).includes(appToken), false)
+    const result = await response.json()
+
+    assert.equal(response.status, 401)
+    assert.equal(result.code, 'CMS_AUTH_LOGIN_REQUIRED')
   }
+  assert.equal(called, false)
+})
+
+test('期限切れCMSセッションの保存は401で拒否しGitHubへ送らない', async () => {
+  let called = false
+  globalThis.fetch = async () => {
+    called = true
+    throw new Error('GitHub must not be called')
+  }
+
+  const response = await handleGraphql({
+    env: appEnv,
+    request: graphqlRequest({ cookie: await expiredSessionCookie() }),
+  })
+
+  assert.equal(response.status, 401)
+  assert.equal(called, false)
+})
+
+test('CMSセッションの編集者はGitHub user形状で返し、GitHubを呼ばない', async () => {
+  let called = false
+  globalThis.fetch = async () => {
+    called = true
+    throw new Error('GitHub must not be called')
+  }
+
+  const response = await handleGithubRest({
+    env: appEnv,
+    request: new Request('https://acecore.net/admin/api/github/user', {
+      headers: authorizationHeaders(),
+    }),
+  })
+
+  assert.equal(response.status, 200)
+  assert.deepEqual(await response.json(), {
+    id: 0,
+    login: 'editor',
+    name: 'Editor',
+    email: null,
+    avatar_url: '',
+    html_url: '',
+    type: 'User',
+  })
+  assert.equal(called, false)
 })
 
 test('cookie認証の保存は別origin・origin欠落を拒否する', async () => {
@@ -956,21 +946,165 @@ test('cookie認証の保存は別origin・origin欠落を拒否する', async ()
   }
 })
 
-test('repositoryへのpush権限がないGitHub userを拒否する', async () => {
-  mockGitHub(async () => {
-    throw new Error('CMS operation must not continue')
-  }, false)
+test('CMSセッションの秘密が未設定または短い場合は503で拒否する', async () => {
+  let called = false
+  globalThis.fetch = async () => {
+    called = true
+    throw new Error('GitHub must not be called')
+  }
 
-  const response = await handleGraphql({
-    env: appEnv,
-    request: graphqlRequest(),
-  })
+  for (const secret of [undefined, 'short-secret']) {
+    const env = { ...appEnv, CMS_SESSION_SECRET: secret }
+    const response = await handleGithubRest({
+      env,
+      request: new Request('https://acecore.net/admin/api/github/user', {
+        headers: authorizationHeaders(),
+      }),
+    })
+    const result = await response.json()
 
-  assert.equal(response.status, 403)
-  assert.match((await response.json()).message, /write権限/)
+    assert.equal(response.status, 503)
+    assert.equal(result.code, 'CMS_SESSION_NOT_CONFIGURED')
+
+    const saveResponse = await handleGraphql({
+      env,
+      request: graphqlRequest(),
+    })
+
+    assert.equal(saveResponse.status, 503)
+  }
+  assert.equal(called, false)
 })
 
-test('専用GitHub App設定がなければOAuth tokenで保存を代行しない', async () => {
+test('CMS AIへは編集者の署名ヘッダーだけを渡し、Cookieと利用者指定の署名は渡さない', async () => {
+  const cmsAi = aiFetcher()
+  const response = await handleAi({
+    env: aiEnv({ CMS_AI: cmsAi }),
+    request: aiRequest('https://acecore.net/admin/api/ai/jobs?x=1', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        [CMS_AI_EDITOR_ASSERTION_HEADER]: 'forged.value',
+      },
+      body: JSON.stringify({ instruction: '確認' }),
+    }),
+  })
+
+  assert.equal(response.status, 200)
+  assert.equal(cmsAi.calls.length, 1)
+  const forwarded = cmsAi.calls[0]
+  assert.equal(forwarded.url, 'https://acecore.net/admin/api/ai/jobs?x=1')
+  assert.equal(forwarded.method, 'POST')
+  assert.equal(forwarded.headers.get('Content-Type'), 'application/json')
+  assert.equal(forwarded.headers.get('Cookie'), null)
+  assert.equal(await forwarded.text(), JSON.stringify({ instruction: '確認' }))
+
+  const claims = readCmsAiAssertion(
+    forwarded.headers.get(CMS_AI_EDITOR_ASSERTION_HEADER),
+    cmsAiAssertionSecret,
+  )
+  assert.deepEqual(Object.keys(claims), [
+    'v',
+    'site',
+    'sub',
+    'm',
+    'p',
+    'iat',
+    'exp',
+  ])
+  assert.deepEqual(
+    {
+      v: claims.v,
+      site: claims.site,
+      sub: claims.sub,
+      m: claims.m,
+      p: claims.p,
+    },
+    {
+      v: 1,
+      site: 'acecore-net',
+      sub: 'editor',
+      m: 'POST',
+      p: '/admin/api/ai/jobs?x=1',
+    },
+  )
+  assert.equal(claims.exp - claims.iat, 60)
+})
+
+test('CMS AIはCMSにログインしていないrequestを401で拒否し、cms-aiへ転送しない', async () => {
+  const cmsAi = aiFetcher()
+  const cookies = [null, tamperedSessionCookie(), await expiredSessionCookie()]
+
+  for (const cookie of cookies) {
+    const response = await handleAi({
+      env: aiEnv({ CMS_AI: cmsAi }),
+      request: new Request('https://acecore.net/admin/api/ai/session', {
+        headers: cookie
+          ? { Cookie: cookie, 'Cf-Access-Jwt-Assertion': 'legacy-access-jwt' }
+          : { 'Cf-Access-Jwt-Assertion': 'legacy-access-jwt' },
+      }),
+    })
+    const result = await response.json()
+
+    assert.equal(response.status, 401)
+    assert.equal(result.code, 'CMS_AUTH_LOGIN_REQUIRED')
+  }
+  assert.equal(cmsAi.calls.length, 0)
+})
+
+test('CMS AIの署名秘密が未設定または短い場合は503で拒否し、cms-aiへ転送しない', async () => {
+  for (const secret of [undefined, 'short-secret']) {
+    const cmsAi = aiFetcher()
+    const response = await handleAi({
+      env: aiEnv({ CMS_AI: cmsAi, CMS_AI_EDITOR_ASSERTION_SECRET: secret }),
+      request: aiRequest('https://acecore.net/admin/api/ai/session'),
+    })
+    const result = await response.json()
+
+    assert.equal(response.status, 503)
+    assert.equal(result.code, 'CMS_AI_ASSERTION_NOT_CONFIGURED')
+    assert.equal(cmsAi.calls.length, 0)
+  }
+})
+
+test('CMS AIの署名ヘッダーは固定ベクタとbyte単位で一致し、Web Cryptoでも検証できる', async () => {
+  const header = await createCmsAiEditorAssertion(
+    cmsAiVectorSecret,
+    {
+      siteId: 'acecore-net',
+      username: 'Taro.Yamada',
+      method: 'POST',
+      pathAndQuery: '/admin/api/ai/jobs?x=1',
+    },
+    1800000000 * 1000,
+  )
+
+  assert.equal(header, cmsAiVectorHeader)
+
+  const [payload, signature] = header.split('.')
+  assert.equal(
+    Buffer.from(payload, 'base64url').toString('utf8'),
+    cmsAiVectorPayload,
+  )
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(cmsAiVectorSecret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  )
+  assert.equal(
+    await crypto.subtle.verify(
+      'HMAC',
+      key,
+      Buffer.from(signature, 'base64url'),
+      new TextEncoder().encode('cms-ai-editor-assertion.v1.' + payload),
+    ),
+    true,
+  )
+})
+
+test('専用GitHub App設定がなければCMS保存を代行しない', async () => {
   let cmsOperationCalled = false
 
   mockGitHub(async () => {
@@ -979,11 +1113,7 @@ test('専用GitHub App設定がなければOAuth tokenで保存を代行しな�
   })
 
   const response = await handleGraphql({
-    env: {
-      CMS_ACCESS_AUD: appEnv.CMS_ACCESS_AUD,
-      CMS_ACCESS_TEAM_DOMAIN: appEnv.CMS_ACCESS_TEAM_DOMAIN,
-      CMS_ACCESS_HOSTNAMES: appEnv.CMS_ACCESS_HOSTNAMES,
-    },
+    env: { CMS_SESSION_SECRET: appEnv.CMS_SESSION_SECRET },
     request: graphqlRequest(),
   })
   const result = await response.json()
@@ -991,95 +1121,6 @@ test('専用GitHub App設定がなければOAuth tokenで保存を代行しな�
   assert.equal(response.status, 503)
   assert.match(result.message, /GitHub App/)
   assert.equal(cmsOperationCalled, false)
-})
-
-test('mutation直前は以前の認可を使わずpush権限を再確認する', async () => {
-  let repositoryReads = 0
-  let mutationCalled = false
-
-  globalThis.fetch = async (input, init = {}) => {
-    const url = String(input)
-
-    if (url === accessCertsUrl) return jsonResponse({ keys: [accessJwk] })
-
-    if (url === 'https://api.github.com/user/' + editor.id)
-      return jsonResponse(editor)
-
-    if (url.endsWith('/collaborators/editor/permission')) {
-      repositoryReads += 1
-      return jsonResponse({
-        permission: repositoryReads === 1 ? 'write' : 'read',
-        role_name: repositoryReads === 1 ? 'write' : 'read',
-        user: editor,
-      })
-    }
-
-    if (
-      url ===
-      `https://api.github.com/app/installations/${appInstallationId}/access_tokens`
-    ) {
-      return jsonResponse({
-        token: appToken,
-        expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-        ...installationTokenScope,
-      })
-    }
-
-    if (url.endsWith('/graphql')) {
-      const body = JSON.parse(init.body)
-
-      if (/mutation CmsCommit/.test(body.query)) mutationCalled = true
-
-      return jsonResponse({
-        data: {
-          repository: {
-            ref: {
-              target: {
-                history: { nodes: [{ oid: mainSha, message: 'latest' }] },
-              },
-            },
-          },
-        },
-      })
-    }
-
-    throw new Error(`Unexpected GitHub request: ${url}`)
-  }
-
-  const readResponse = await handleGraphql({
-    env: appEnv,
-    request: graphqlReadRequest(
-      `
-        query($owner: String!, $repo: String!, $branch: String!) {
-          repository(owner: $owner, name: $repo) {
-            ref(qualifiedName: $branch) {
-              target {
-                ... on Commit {
-                  history(first: 1) { nodes { oid message } }
-                }
-              }
-            }
-          }
-        }
-      `,
-      {
-        owner: CMS_REPOSITORY.owner,
-        repo: CMS_REPOSITORY.name,
-        branch: 'main',
-      },
-    ),
-  })
-
-  assert.equal(readResponse.status, 200)
-
-  const mutationResponse = await handleGraphql({
-    env: appEnv,
-    request: graphqlRequest(),
-  })
-
-  assert.equal(mutationResponse.status, 403)
-  assert.equal(repositoryReads, 2)
-  assert.equal(mutationCalled, false)
 })
 
 test('Sveltia CMS 0.191のlast-commit queryを許可する', async () => {
@@ -1217,7 +1258,7 @@ test('画像と本文をexpected HEAD付きの1 commitでmainへ直接保存す�
       )
       assert.match(
         body.variables.input.message.body,
-        /^GitHub editor: @editor\nCMS request: [0-9a-f-]{36}$/,
+        /^CMS-Editor: editor\nCMS request: [0-9a-f-]{36}$/,
       )
       assert.deepEqual(
         body.variables.input.fileChanges.additions.map(({ path }) => path),
@@ -1414,7 +1455,6 @@ test('既存記事のlastUpdated漏れはcommit前に422で拒否する', async 
 
       throw new Error(`Unexpected GitHub request: ${url}`)
     },
-    true,
     () => {},
     referenceFiles,
   )
@@ -1508,7 +1548,7 @@ test('応答喪失後もmainの1 commitが保存内容と完全一致すれば�
             sha: committedSha,
             parents: [{ sha: mainSha }],
             commit: {
-              message: `cms: update example\n\nGitHub editor: @editor\n${requestMarkerLine}`,
+              message: `cms: update example\n\nCMS-Editor: editor\n${requestMarkerLine}`,
               committer: { date: '2026-07-28T00:00:00Z' },
             },
           },
@@ -1624,7 +1664,7 @@ test('親path blobが一致してもrequest markerが違えば復旧しない', 
             parents: [{ sha: mainSha }],
             commit: {
               message:
-                'cms: update example\n\nGitHub editor: @other\nCMS request: 00000000-0000-4000-8000-000000000000',
+                'cms: update example\n\nCMS-Editor: other\nCMS request: 00000000-0000-4000-8000-000000000000',
               committer: { date: '2026-07-28T00:00:00Z' },
             },
           },
@@ -2355,43 +2395,12 @@ test('REST writeを認証前に拒否する', async () => {
 
 function mockGitHub(
   handler,
-  push = true,
   onTokenRequest = () => {},
   referenceFiles = defaultReferenceFiles,
 ) {
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input)
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : null
-
-    if (url === accessCertsUrl) return jsonResponse({ keys: [accessJwk] })
-
-    const userMatch = url.match(
-      /^https:\/\/api\.github\.com\/user\/([1-9][0-9]*)$/,
-    )
-    if (userMatch) {
-      assert.equal(
-        new Headers(init.headers).get('Authorization'),
-        `Bearer ${appToken}`,
-      )
-      const id = Number(userMatch[1])
-      return jsonResponse({
-        ...editor,
-        id,
-        login: id === editor.id ? editor.login : 'editor-' + id,
-      })
-    }
-
-    if (url === repositoryApi + '/collaborators/editor/permission') {
-      return jsonResponse({
-        permission: push ? 'write' : 'read',
-        role_name: push ? 'write' : 'read',
-        user: editor,
-      })
-    }
-
-    if (url.startsWith(repositoryApi + '/collaborators/')) {
-      return jsonResponse({ message: 'Not Found' }, 404)
-    }
 
     if (
       url ===
@@ -2498,7 +2507,7 @@ async function listFilesRecursively(relativeDirectory) {
 }
 
 function graphqlRequest({
-  authorization = `Bearer ${oauthToken}`,
+  cookie = sessionCookie,
   variables = {
     input: {
       branch: {
@@ -2524,7 +2533,7 @@ function graphqlRequest({
     Origin: 'https://acecore.net',
   })
 
-  if (authorization) headers.set('Cf-Access-Jwt-Assertion', accessJwt)
+  if (cookie) headers.set('Cookie', cookie)
 
   return new Request('https://acecore.net/admin/api/graphql', {
     method: 'POST',
@@ -2543,7 +2552,66 @@ function graphqlRequest({
 }
 
 function authorizationHeaders() {
-  return { 'Cf-Access-Jwt-Assertion': accessJwt, Origin: 'https://acecore.net' }
+  return { Cookie: sessionCookie, Origin: 'https://acecore.net' }
+}
+
+function aiEnv(overrides = {}) {
+  return {
+    ...appEnv,
+    CMS_AI_EDITOR_ASSERTION_SECRET: cmsAiAssertionSecret,
+    ...overrides,
+  }
+}
+
+function aiRequest(url, { method = 'GET', headers = {}, body } = {}) {
+  return new Request(url, {
+    method,
+    headers: { ...authorizationHeaders(), ...headers },
+    body,
+  })
+}
+
+function aiFetcher(respond = () => jsonResponse({ ok: true })) {
+  const calls = []
+
+  return {
+    calls,
+    async fetch(request) {
+      calls.push(request)
+      return respond(request)
+    },
+  }
+}
+
+// 署名を独立に再計算して一致を確認し、検証済みの claims を返す
+function readCmsAiAssertion(value, secret) {
+  const match = /^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(value ?? '')
+
+  assert.ok(match, '署名ヘッダーの形式が不正です')
+  const expected = createHmac('sha256', secret)
+    .update('cms-ai-editor-assertion.v1.' + match[1])
+    .digest('base64url')
+  assert.equal(match[2], expected)
+
+  return JSON.parse(Buffer.from(match[1], 'base64url').toString('utf8'))
+}
+
+async function expiredSessionCookie() {
+  const expiredAt = Date.now() - (CMS_SESSION_TTL_SECONDS + 60) * 1000
+  const token = await createCmsSessionValue(appEnv, cmsEditor, expiredAt)
+
+  return `${CMS_SESSION_COOKIE}=${token}`
+}
+
+// 署名は元のまま payload の編集者だけを書き換え、署名検証で拒否されることを確認する
+function tamperedSessionCookie() {
+  const [payload, signature] = cmsSessionToken.split('.')
+  const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+  const forged = Buffer.from(
+    JSON.stringify({ ...claims, u: 'attacker' }),
+  ).toString('base64url')
+
+  return `${CMS_SESSION_COOKIE}=${forged}.${signature}`
 }
 
 function graphqlReadRequest(query, variables) {

@@ -150,6 +150,10 @@
   font-weight: 750;
 }
 
+.cms-ai-auth__link[hidden] {
+  display: none;
+}
+
 .cms-ai-panel__body {
   display: grid;
   min-height: 0;

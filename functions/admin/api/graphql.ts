@@ -19,10 +19,10 @@ import { validateCmsBlogFreshness } from './_cms-blog-freshness-validator.ts'
 import { validateCmsAdditionContents } from './_cms-content-validator.ts'
 import { validateProjectedCmsReferences } from './_cms-reference-validator.ts'
 import {
-  getGitHubEditor,
-  type GitHubEditor,
+  getCmsEditor,
   type CmsEditorEnv,
-} from './_github-editor.ts'
+  type CmsEditorUser,
+} from './_cms-session.ts'
 import {
   GitHubApiError,
   copyGitHubResponse,
@@ -77,7 +77,7 @@ export const onRequestPost: PagesFunction<CmsEditorEnv> = async ({
     ) {
       return json({ message: '同一サイトのCMSから操作してください。' }, 403)
     }
-    let auth = await getGitHubEditor(request, env)
+    let auth = await getCmsEditor(request, env)
     const bodyText = await readRequestText(request)
 
     if (bodyText === null) {
@@ -102,8 +102,8 @@ export const onRequestPost: PagesFunction<CmsEditorEnv> = async ({
     }
 
     if (operation.operation === 'mutation') {
-      auth = await getGitHubEditor(request, env, { forceRefresh: true })
-      const token = await getGitHubAppToken(env)
+      auth = await getCmsEditor(request, env)
+      const token = await getGitHubAppToken(env, { forceRefresh: true })
       return await handleCommitMutation({ auth, operation, payload, token })
     }
 
@@ -161,7 +161,7 @@ async function handleCommitMutation({
   payload,
   token,
 }: {
-  auth: { user: GitHubEditor }
+  auth: { user: CmsEditorUser }
   operation: OperationDefinitionNode
   payload: GraphqlPayload
   token: string
@@ -246,7 +246,7 @@ async function handleCommitMutation({
             message: {
               headline: buildCommitHeadline(changedPaths),
               body: [
-                `GitHub editor: @${auth.user.login}`,
+                `CMS-Editor: ${auth.user.login}`,
                 `CMS request: ${requestMarker}`,
               ].join('\n'),
             },

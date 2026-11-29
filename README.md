@@ -107,7 +107,7 @@ src/
 ### Sveltia CMS（推奨）
 
 1. 本番では `https://acecore.net/admin/index.html`、ローカルでは `http://localhost:4321/admin/index.html` にアクセス
-2. AcecoreIDでサインインする。Cloudflare Accessの連携GitHub IDを現在のrepository push権限へ照合し、read/writeはサイト専用GitHub Appが行う。切替条件は[移行手順](docs/acecoreid-admin-migration.md)を参照
+2. 社内ADのユーザー名とパスワードでサインインする。編集できるのは`GP-ACO-ADMIN`グループの所属者だけで、保存はサイト専用GitHub Appが行う。切替条件は[ADログインの移行手順](docs/cms-ad-login.md)を参照
 3. ローカル確認では `Work with Local Repository` を選び、repo root を指定する
 4. 「ブログ」から日本語ソース記事のみ新規作成・編集
 5. 「ページ・サイト文言」からナビ、フッター、SEO、固定ページの日本語テキストをページ/用途別に編集
@@ -119,7 +119,7 @@ src/
 
 - 本番ソースの正は `main` です。Cloudflare Pages の production deploy 元も GitHub 連携の `main` にします。
 - Sveltia CMS は `backend.branch: main` と同一originのGitHub API proxyで運用します。現行SveltiaではEditorial Workflowが未実装のため、`publish_mode` には依存しません。
-- proxyが保存直前にGitHub OAuth userのwrite権限を再確認し、変更path、件数、容量、編集開始時の`main` HEAD、JSON / Markdown schema、画像の実形式を検証します。ブログ記事にはCMSが新規作成時にhiddenの不変UUID `articleId`を付与し、全localeで同じ値を維持します。CMS UIの`lastUpdated`は現在日時を初期入力した必須項目とし、既存記事の変更では以前より後へ進めることを要求します。既存記事の`articleId`変更と同一locale内の重複は禁止し、slug変更は旧pathの削除と同じ保存内でIDを引き継いだ場合だけrenameとして扱います。`date`と`lastUpdated`は実在する暦日時だけを許可し、`lastUpdated`は`date`以降にします。既存値の削除・巻き戻しは禁止し、既存記事の本文、`lastUpdated`以外のfrontmatter、または同一保存内のslugを変更するときは、`lastUpdated`を以前より後の日時へ進める必要があります。API経由の新規記事だけは移行互換のため`lastUpdated`を省略できます。さらに現在の`main` treeへ同一保存の追加・変更・削除を投影し、全言語記事の著者、タグ、アップロード画像、ギャラリー画像と著者画像の参照先が投影後にも存在することを確認します。CMS管理下のテキストファイル1件あたり448 KiBを上限とし、追加・変更する内容と参照検証で読む現在の`main`の両方に適用します。GitHub GraphQLのBlob textを省略なしで同期検証するための上限です。SVGとPDFはCMSから保存できません。repository操作には`acecore-net`専用GitHub Appの短期installation tokenを使い、OAuth tokenを保存actorへ流用しません。
+- proxyが保存時に署名済みのADセッションを確認し、変更path、件数、容量、編集開始時の`main` HEAD、JSON / Markdown schema、画像の実形式を検証します。ブログ記事にはCMSが新規作成時にhiddenの不変UUID `articleId`を付与し、全localeで同じ値を維持します。CMS UIの`lastUpdated`は現在日時を初期入力した必須項目とし、既存記事の変更では以前より後へ進めることを要求します。既存記事の`articleId`変更と同一locale内の重複は禁止し、slug変更は旧pathの削除と同じ保存内でIDを引き継いだ場合だけrenameとして扱います。`date`と`lastUpdated`は実在する暦日時だけを許可し、`lastUpdated`は`date`以降にします。既存値の削除・巻き戻しは禁止し、既存記事の本文、`lastUpdated`以外のfrontmatter、または同一保存内のslugを変更するときは、`lastUpdated`を以前より後の日時へ進める必要があります。API経由の新規記事だけは移行互換のため`lastUpdated`を省略できます。さらに現在の`main` treeへ同一保存の追加・変更・削除を投影し、全言語記事の著者、タグ、アップロード画像、ギャラリー画像と著者画像の参照先が投影後にも存在することを確認します。CMS管理下のテキストファイル1件あたり448 KiBを上限とし、追加・変更する内容と参照検証で読む現在の`main`の両方に適用します。GitHub GraphQLのBlob textを省略なしで同期検証するための上限です。SVGとPDFはCMSから保存できません。repository操作には`acecore-net`専用GitHub Appの短期installation tokenを使い、OAuth tokenを保存actorへ流用しません。
 - 保存すると、画像とコンテンツをexpected-HEAD付きの`cms: ...` 1 commitで`main`へ直接反映します。別の更新が先に入った場合は上書きせず、CMSの再読み込みを求めます。
 - 記事とキャンペーンはCMSから削除できます。著者、タグ、画像は投影stateの参照検証に加え、別の安全境界としてCMSからの削除を禁止します。
 - `main` pushを受けてCloudflare Pagesがproduction deployし、日本語sourceの変更は翻訳PR task workflowも同じ`cms: ...` commitから検出します。

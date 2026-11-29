@@ -18,6 +18,10 @@ test('CMS AIは共通会話UIとService Bindingだけをサイトへ組み込む
   assert.match(admin, /\/admin\/ai-panel\.js/)
   assert.match(client, /\/admin\/api\/ai/)
   assert.match(client, /sessionEndpoint/)
+  assert.doesNotMatch(client, /Cloudflare Access/)
+  assert.match(client, /href="\/admin\/"/)
+  assert.match(client, /CMS_AUTH_LOGIN_REQUIRED/)
+  assert.match(client, /authLink\.hidden = !loginRequired/)
   assert.match(client, /reasoningEffort/)
   for (const effort of ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
     assert.ok(client.includes(`<option value="${effort}"`))
@@ -35,7 +39,13 @@ test('CMS AIは共通会話UIとService Bindingだけをサイトへ組み込む
   assert.match(client, /session\?\.role/)
   assert.doesNotMatch(client, /targetUrl|referenceImage/)
   assert.match(style, /@media \(max-width: 40rem\)[\s\S]*?font-size: 1rem/)
-  assert.match(adapter, /CMS_AI\.fetch\(request\)/)
+  assert.match(
+    adapter,
+    /CMS_AI\.fetch\(new Request\(request, \{ headers \}\)\)/,
+  )
+  assert.match(adapter, /createCmsAiEditorAssertion/)
+  assert.match(adapter, /headers\.delete\('Cookie'\)/)
+  assert.match(adapter, /headers\.set\(\s*CMS_AI_EDITOR_ASSERTION_HEADER/)
   assert.doesNotMatch(adapter, /AI\.run|CMS_AI_MODEL|GITHUB_TOKEN/)
   assert.match(config, /"binding":\s*"CMS_AI"[\s\S]*?"service":\s*"cms-ai"/)
   assert.match(workflow, /workflow_dispatch:/)
