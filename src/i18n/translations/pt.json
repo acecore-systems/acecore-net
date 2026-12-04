@@ -10,13 +10,13 @@
   },
   "announcement": {
     "enabled": true,
-    "title": "【Importante】No momento, não podemos receber contatos por e-mail, telefone ou formulário de contato",
-    "body": "Isso se deve a uma falha nos serviços de e-mail e telefonia que utilizamos. Pedimos sinceras desculpas pelo transtorno.",
+    "title": "【Aviso】Os canais de atendimento por e-mail, telefone e formulário de contato voltaram a funcionar",
+    "body": "Devido à falha, não recebemos os e-mails nem as mensagens enviadas pelo formulário de contato até 30 de novembro, nem as ligações feitas até 4 de dezembro. Se você tentou falar conosco nesses períodos, pedimos que entre em contato novamente.",
     "href": "/notice/mail-phone-outage/",
     "ctaLabel": "Ver detalhes",
     "startsAt": null,
     "endsAt": null,
-    "tone": "danger"
+    "tone": "amber"
   },
   "announcements": [
     {

@@ -10,13 +10,13 @@
   },
   "announcement": {
     "enabled": true,
-    "title": "【Importante】En estos momentos no podemos recibir consultas por correo electrónico, por teléfono ni a través del formulario de contacto",
-    "body": "Esto se debe a una incidencia en los servicios de correo electrónico y telefonía que utilizamos. Les pedimos disculpas por las molestias ocasionadas.",
+    "title": "【Aviso】Se ha resuelto la incidencia que afectaba al correo electrónico, al teléfono y al formulario de contacto",
+    "body": "Debido a la incidencia, no recibimos los correos electrónicos ni los mensajes enviados a través del formulario de contacto hasta el 30 de noviembre, ni las llamadas telefónicas realizadas hasta el 4 de diciembre. Si se pusieron en contacto con nosotros durante el período afectado, les pedimos que vuelvan a hacerlo.",
     "href": "/notice/mail-phone-outage/",
     "ctaLabel": "Ver detalles",
     "startsAt": null,
     "endsAt": null,
-    "tone": "danger"
+    "tone": "amber"
   },
   "announcements": [
     {
