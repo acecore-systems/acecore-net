@@ -6,7 +6,7 @@
 - PR タイトルと本文は日本語にし、関連 Issue、概要、確認、補足を簡潔に書く。
 - Issue URL が渡された場合は、本文とチェックリストを受け入れ条件として扱う。
 - Issue template は `不具合` と `タスク` を基本にし、必要以上に入力項目を増やさない。
-- 多言語対応では日本語ソースを正とし、CMS と翻訳構成を崩さない。
+- 日本語ブログと `src/i18n/source/ja/` のJSONを正とする。通常PR・CMSのどちらもmain更新から自動翻訳へ渡す。既訳のファイルや更新日は翻訳PRまで保持する。
 - CMSログインはAcecoreID / Cloudflare Accessとし、連携GitHub数値IDの現在のpush権限を専用GitHub Appで照合する。read/writeもサイト専用Appだけを使用し、保存直前の権限再確認、same-origin、path、件数、容量、expected HEAD、content-only制約を維持する。コード・設定・schema・workflow・翻訳ファイルはPRとCIを経由する。
 - CMS保存前に、現在の`main` treeへ同一mutationを投影し、全言語記事の著者、タグ、ローカル画像参照が投影後にも存在することを同期検証する。著者、タグ、画像の削除禁止は、参照検証とは別の安全境界として維持する。
 - ブログ記事の`articleId`はCMSが新規作成時に付与する不変UUIDとし、CMS UIではhiddenにする。同一記事の全localeで同じ値を維持し、slug変更では旧pathの削除と同じ保存内で`articleId`を引き継ぐ。

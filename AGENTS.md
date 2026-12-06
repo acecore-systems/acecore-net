@@ -23,7 +23,7 @@
 
 ## 企業記事の執筆
 
-`src/content/blog/` の新規記事・改訂では、[企業記事の執筆・参考リンク・公開方針](docs/04_運用設計/03_企業記事の執筆・参考リンク・公開方針.md)を読む。検索する人の目的が分かるタイトルと導入、目的別の案内、関連する参考URLをSEO改善の標準施策として扱う。企業のお知らせは事実と時点を保ち、技術解説やMinecraft記事の本文を複製しない。変更した本文とメタデータは8言語にも反映する。
+`src/content/blog/` の新規記事・改訂では、[企業記事の執筆・参考リンク・公開方針](docs/04_運用設計/03_企業記事の執筆・参考リンク・公開方針.md)を読む。検索する人の目的が分かるタイトルと導入、目的別の案内、関連する参考URLをSEO改善の標準施策として扱う。企業のお知らせは事実と時点を保ち、技術解説やMinecraft記事の本文を複製しない。通常の改訂では日本語正本を更新する。main統合後に既存のOpenAI Batchが残り8言語を更新する。
 
 ## CMS と多言語
 
@@ -42,7 +42,7 @@
 - Sveltia CMSではEditorial Workflowが未実装のため、`publish_mode: editorial_workflow` の設定には依存しない。
 - Cherry / HattとはGitHub App、private key、編集者認証を共用しない。サイトごとにactorとsecretを分離する。
 - `cms-content` のような恒久的な CMS 投稿受け皿 branch は使わない。
-- CMS direct commitは `cms: ...` subjectを維持し、`main` pushを受ける翻訳PR taskの検出対象にする。
+- CMS direct commit は `cms: ...` subject を維持する。通常のPRとCMSのどちらも、`main` の日本語ブログと固定ページJSONの変更を既存Batchに渡す。翻訳が統合されるまで既訳とその更新日を保持する。
 - コード、CMS設定、schema、workflow、翻訳ファイルの変更はCMS経路へ通さず、branchとPRを作成してCIを通す。
 - 翻訳作業だけを依頼された場合は、日本語 source を勝手に変更しない。placeholder、URL、コード風 token、製品名は壊さない。
 - ブログやニュースを増やす場合は、タグ、関連記事、内部リンク、CTA、Pagefind への影響を確認する。
