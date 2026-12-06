@@ -503,6 +503,91 @@ test('mainへ追従済みでも現在のhead SHAの翻訳buildが未完了なら
   assert.equal(checkedHead, true)
 })
 
+test('チェック済みのCLEANな翻訳PRを正しいHEADだけで統合する', async () => {
+  const sourcePath = 'src/content/blog/website-renewal.md'
+  const sourceHash = hashSource(await readFile(sourcePath, 'utf8'))
+  const marker = Buffer.from(
+    JSON.stringify({ kind: 'blog', sourcePath, sourceHash }),
+  ).toString('base64url')
+  for (const scenario of ['clean', 'became-clean', 'head-moved']) {
+    let reads = 0
+    let autoMergeCalls = 0
+    const merges: unknown[] = []
+    const client: GitHubClient = {
+      async request(path, options) {
+        if (path.endsWith('/pulls/42')) {
+          reads++
+          return {
+            number: 42,
+            state: 'open',
+            base: { ref: 'main' },
+            head: {
+              ref: 'translation/openai/batch_example',
+              sha:
+                scenario === 'head-moved' && reads > 1
+                  ? 'c'.repeat(40)
+                  : HEAD_SHA,
+              repo: { full_name: REPOSITORY.repository },
+            },
+            title: '[translation] batch_example',
+            body: `<!-- openai-translation-source:${marker} -->`,
+            user: { login: 'acecore-translation-bot[bot]' },
+            draft: false,
+            mergeable_state:
+              scenario === 'clean' || reads > 1 ? 'clean' : 'blocked',
+            auto_merge: null,
+            node_id: 'PR_kwDORlSgas123',
+          }
+        }
+        if (path.includes('/files?'))
+          return [{ filename: 'src/i18n/translations/en.json' }]
+        if (path.endsWith('/git/ref/heads/main'))
+          return { object: { sha: 'b'.repeat(40) } }
+        if (path.includes('/compare/')) return { behind_by: 0 }
+        if (path.endsWith(`/commits/${HEAD_SHA}/check-runs?per_page=100`)) {
+          return {
+            check_runs: [
+              {
+                name: 'Translation PR Build',
+                status: 'completed',
+                conclusion: 'success',
+              },
+            ],
+          }
+        }
+        if (path.endsWith('/pulls/42/merge')) {
+          merges.push(options)
+          return { merged: true }
+        }
+        throw new Error(`Unexpected request: ${path}`)
+      },
+      async graphql(query) {
+        assert.match(query, /enablePullRequestAutoMerge/)
+        autoMergeCalls++
+        throw new Error('Pull request is in clean status.')
+      },
+    }
+    const run = runMergeAutomation(['--pr=42'], {
+      client,
+      repository: REPOSITORY,
+      logger: createLogger().logger,
+    })
+    if (scenario === 'head-moved') {
+      await assert.rejects(run, /Could not enable auto-merge/)
+      assert.deepEqual(merges, [])
+    } else {
+      await run
+      assert.deepEqual(merges, [
+        {
+          method: 'PUT',
+          body: { sha: HEAD_SHA, merge_method: 'squash' },
+        },
+      ])
+    }
+    assert.equal(autoMergeCalls, scenario === 'clean' ? 0 : 1)
+  }
+})
+
 test('ready化のGraphQL応答が対象PRをreadyと確認できなければ停止する', async () => {
   const client: GitHubClient = {
     async request() {
