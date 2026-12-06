@@ -27,7 +27,7 @@
 9. proxyが画像とコンテンツをexpected-HEAD付きの`cms: ...` 1 commitで`main`へ直接保存する。
 10. 同時更新との競合は上書きせず409にする。GitHub応答が失われた場合も、request固有marker、親SHA、全変更path、各blob SHAが保存内容と完全一致した場合だけ成功として復旧する。
 11. GitHubの`main` pushを受けてCloudflare Pagesがproduction deployする。
-12. 日本語sourceが変わった場合は、同じdirect pushから翻訳PR task workflowが`cms: ...` subjectを検出する。
+12. 日本語sourceが変わった場合は、mainへの同じpushから翻訳workflowが対象pathを検出する。
 
 恒久的な`cms-content` branch、短命CMS branch、CMS PRは使いません。コード、CMS設定、schema、workflow、翻訳ファイルはproxyのallowlist外であり、従来どおりPRとCIを経由します。
 
@@ -75,7 +75,7 @@ direct publishには、一般のコード変更に対する保護を維持しな
 
 ## 翻訳workflow
 
-direct commitのsubjectは`cms: create|update|delete|upload ...`形式を維持します。`.github/workflows/submit-openai-translation-batch.yml`は日本語sourceの`main`更新を検出し、続けての修正をまとめるため15分待ってから、最新の`main`と一致する変更だけをOpenAI Batchへ投入します。
+direct commitのsubjectは`cms: create|update|delete|upload ...`形式を維持します。通常PRとCMSの両方が自動翻訳の対象です。日本語ブログのMarkdownと、`src/i18n/source/ja/` の `common.json`・`blog.json`・`legacy-tags.json`・登録済みの `pages/*.json`・`campaigns/*.json` を検知します。画面実装に直書きした文言、新規ページの実装、`translation: false` の記事は別途対応します。`.github/workflows/submit-openai-translation-batch.yml`は日本語sourceの`main`更新を検出し、続けての修正をまとめるため15分待ってから、最新の`main`と一致する変更だけをOpenAI Batchへ投入します。
 
 専用GitHub App installation tokenによるpushはGitHub Actionsを起動します。`GITHUB_TOKEN`による保存へ置き換えると後続workflowが抑止されるため使用しません。
 
