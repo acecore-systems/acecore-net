@@ -278,10 +278,19 @@ function parseChangedEntry(line: string): ChangedEntry | null {
 }
 
 function isTranslationSourcePath(filePath: string): boolean {
-  return (
-    /^src\/content\/blog\/[^/]+\.md$/.test(filePath) ||
-    (filePath.startsWith(`${SITE_SOURCE_DIR}/`) && filePath.endsWith('.json'))
+  if (isBlogPath(filePath) || isCampaignPath(filePath)) return true
+  if (
+    ['common.json', 'blog.json', 'legacy-tags.json'].some(
+      (name) => filePath === `${SITE_SOURCE_DIR}/${name}`,
+    )
   )
+    return true
+  const slug = getJapanesePageSlug(filePath)
+  return Boolean(slug && getPageTranslationKey(slug))
+}
+
+function getJapanesePageSlug(filePath: string): string | undefined {
+  return filePath.match(/^src\/i18n\/source\/ja\/pages\/([^/]+)\.json$/)?.[1]
 }
 
 function listChangedEntries(
@@ -323,7 +332,7 @@ function isBlogPath(filePath: string): boolean {
 }
 
 function isCampaignPath(filePath: string): boolean {
-  return filePath.startsWith(`${SITE_SOURCE_DIR}/campaigns/`)
+  return /^src\/i18n\/source\/ja\/campaigns\/[^/]+\.json$/.test(filePath)
 }
 
 function readJsonFile(filePath: string): JsonValue {
@@ -468,11 +477,9 @@ export function getSiteFragment(sourcePath: string): SiteFragment {
     }
   }
 
-  const pageMatch = sourcePath.match(
-    /^src\/i18n\/source\/ja\/pages\/([^/]+)\.json$/,
-  )
-  if (pageMatch?.[1]) {
-    const pageKey = getPageTranslationKey(pageMatch[1])
+  const pageSlug = getJapanesePageSlug(sourcePath)
+  if (pageSlug) {
+    const pageKey = getPageTranslationKey(pageSlug)
     if (pageKey) {
       return {
         source: readJsonFile(sourcePath),
@@ -1121,11 +1128,13 @@ export function isCurrentSiteSource(
   return true
 }
 
-async function submitBatch(args: ParsedArgs): Promise<void> {
-  const headSha = resolveHeadSha(args.headSha)
-  const baseSha =
-    normalizeSha(args.baseSha) ?? normalizeSha(process.env.GITHUB_EVENT_BEFORE)
-
+export function planTranslationInputs({
+  baseSha,
+  headSha,
+  currentRef,
+}: Pick<ParsedArgs, 'baseSha' | 'currentRef'> & {
+  headSha: string
+}): BatchInputLine[] {
   const inputs: BatchInputLine[] = []
   const locales = getTargetLocales()
   const changes = listChangedEntries(baseSha, headSha)
@@ -1136,8 +1145,7 @@ async function submitBatch(args: ParsedArgs): Promise<void> {
     if (!isTranslationSourcePath(entry.path)) continue
     if (isBlogPath(entry.path)) {
       if (entry.status === 'D') {
-        if (!sourceAtCurrentRefMatches(entry.path, null, args.currentRef))
-          continue
+        if (!sourceAtCurrentRefMatches(entry.path, null, currentRef)) continue
         inputs.push(
           createDeleteBatchRequest({
             version: 1,
@@ -1152,23 +1160,20 @@ async function submitBatch(args: ParsedArgs): Promise<void> {
       const source = readFileAtRef(headSha, entry.path)
       if (
         !source ||
-        !sourceAtCurrentRefMatches(entry.path, source, args.currentRef)
+        !sourceAtCurrentRefMatches(entry.path, source, currentRef)
       ) {
         continue
       }
       const sourceDocument = splitMarkdownDocument(source)
       if (isTranslationDisabled(sourceDocument.frontmatter)) continue
 
-      // Editorial PRs can ship a complete, reviewed set of translations with
-      // the Japanese source. A partial set still needs the normal Batch path.
-      const reviewedTogether = locales.every((locale) => {
+      // Leave reviewed translations included in the Japanese PR with the author.
+      // A source-only change sends all locales through the same Batch path.
+      const reviewedWithSource = (locale: string) => {
         const path = getBlogTargetPath(locale, entry.path)
         if (!writtenPaths.has(path)) return false
         const target = readFileAtRef(headSha, path)
-        if (
-          !target ||
-          !sourceAtCurrentRefMatches(path, target, args.currentRef)
-        ) {
+        if (!target || !sourceAtCurrentRefMatches(path, target, currentRef)) {
           return false
         }
         const localized = splitMarkdownDocument(target)
@@ -1180,10 +1185,10 @@ async function submitBatch(args: ParsedArgs): Promise<void> {
               getFrontmatterString(sourceDocument.frontmatter, key),
           )
         )
-      })
-      if (reviewedTogether) continue
+      }
 
       for (const locale of locales) {
+        if (reviewedWithSource(locale)) continue
         const targetPath = getBlogTargetPath(locale, entry.path)
         const current = existsSync(targetPath)
           ? readFileSync(targetPath, 'utf8')
@@ -1207,8 +1212,7 @@ async function submitBatch(args: ParsedArgs): Promise<void> {
     }
 
     if (entry.status === 'D' && !isCampaignPath(entry.path)) {
-      if (!sourceAtCurrentRefMatches(entry.path, null, args.currentRef))
-        continue
+      if (!sourceAtCurrentRefMatches(entry.path, null, currentRef)) continue
       inputs.push(
         createDeleteBatchRequest({
           version: 1,
@@ -1225,7 +1229,7 @@ async function submitBatch(args: ParsedArgs): Promise<void> {
         entry.path,
         entry.status === 'D',
         headSha,
-        args.currentRef,
+        currentRef,
       )
     )
       continue
@@ -1252,6 +1256,19 @@ async function submitBatch(args: ParsedArgs): Promise<void> {
       )
     }
   }
+
+  return inputs
+}
+
+async function submitBatch(args: ParsedArgs): Promise<void> {
+  const headSha = resolveHeadSha(args.headSha)
+  const baseSha =
+    normalizeSha(args.baseSha) ?? normalizeSha(process.env.GITHUB_EVENT_BEFORE)
+  const inputs = planTranslationInputs({
+    baseSha,
+    headSha,
+    currentRef: args.currentRef,
+  })
 
   if (inputs.length === 0) {
     console.log('No current translation inputs to submit.')
