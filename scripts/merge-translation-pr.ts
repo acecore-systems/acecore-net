@@ -731,6 +731,28 @@ export async function markPullRequestReadyForReview(
   return true
 }
 
+async function mergeCleanPullRequest(
+  pullRequest: TranslationPullRequest,
+  repository: RepositoryInfo,
+  client: GitHubClient,
+  logger: Logger,
+): Promise<void> {
+  const repositoryPath = `/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.repo)}`
+  const result = await client.request(
+    `${repositoryPath}/pulls/${pullRequest.number}/merge`,
+    {
+      method: 'PUT',
+      body: { sha: pullRequest.headSha, merge_method: 'squash' },
+    },
+  )
+  if (!isJsonRecord(result) || result.merged !== true) {
+    throw new Error(
+      `GitHub did not confirm the merge of translation PR #${pullRequest.number}.`,
+    )
+  }
+  logger.log(`Squash-merged translation PR #${pullRequest.number}.`)
+}
+
 export async function runMergeAutomation(
   argv: readonly string[],
   {
@@ -832,15 +854,49 @@ export async function runMergeAutomation(
     }
   }
 
-  const autoMergeEnabled = await enablePullRequestAutoMerge(pullRequest, {
-    client: currentClient,
-    logger,
-  })
-  if (!autoMergeEnabled) {
-    throw new Error(
-      `Could not enable auto-merge for translation PR #${pullRequest.number}.`,
+  if (pullRequest.mergeableState === 'clean') {
+    await mergeCleanPullRequest(
+      pullRequest,
+      currentRepository,
+      currentClient,
+      logger,
     )
+    return
   }
+  if (
+    await enablePullRequestAutoMerge(pullRequest, {
+      client: currentClient,
+      logger,
+    })
+  )
+    return
+
+  // A required check can finish while the auto-merge request is in flight.
+  const current = await getPullRequest(
+    pullRequest.number,
+    currentRepository,
+    currentClient,
+  )
+  if (
+    current &&
+    current.headSha === pullRequest.headSha &&
+    current.body === pullRequest.body &&
+    !current.draft &&
+    current.mergeableState === 'clean' &&
+    isEligibleTranslationPullRequest(current, currentRepository) &&
+    !(await isPullRequestBehindMain(current, currentRepository, currentClient))
+  ) {
+    await mergeCleanPullRequest(
+      current,
+      currentRepository,
+      currentClient,
+      logger,
+    )
+    return
+  }
+  throw new Error(
+    `Could not enable auto-merge for translation PR #${pullRequest.number}.`,
+  )
 }
 
 function isDirectExecution(): boolean {
