@@ -1,0 +1,115 @@
+name: OpenAI Batch Project Receipt
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  receipt:
+    if: github.repository == 'acecore-systems/acecore-net' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Seal the current Batch project for the registered recipient
+        env:
+          BATCH_API_KEY: ${{ secrets.OPENAI_TRANSLATION_API_KEY }}
+        run: |
+          node <<'NODE'
+          const { constants, createHash, createPublicKey, publicEncrypt } = require("node:crypto");
+          const { mkdirSync, writeFileSync } = require("node:fs");
+          const { join } = require("node:path");
+
+          const repository = "acecore-systems/acecore-net";
+          const consumer = "net";
+          const keyFingerprint = "f69b1793eb3014c20818f5009f6f00bbbcc094faf7f394dc6f55c0992a6fcba2";
+
+          // The corresponding private key is non-exportable and remains on the operator's PC.
+          const publicKeyPem = [
+            "-----BEGIN PUBLIC KEY-----",
+            "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAtH43MlrfZGTkCCEuY4iX",
+            "e4JeDlg6st7bJ0mtorMoWcbPMs0hyh3LjwvL69UL9VKi6/i9mJS5At5UEK6XnxQn",
+            "j+RcXrOog2/Nz8/RxqIxe8SR6Uxxj4qj829AXDJF84RzzOxZH53lBVuPgT1N9ySW",
+            "KYAnXlx9lQQuHhS3eYYoNE6BV2Ca4jqvRbCDBgYqyNa2NOBg9lfZaXjGs0Blkf1v",
+            "6h1E30KtxyE2UQ0GZYCh329DfUnRFUPc/K48en1VaBgy6FZCV9YjEh/2Skl4+unK",
+            "HOj9nhHFN5Su4SDEYivDpxeyZX+7nnql5Th6ELBORv/s4Xbavbk+AMUfHNtQsCts",
+            "rVmGOAIKgc/NpF4NnejNKXEDFpTv8KR9wLWu2nXetUB5DGxLYixVD4ahY3BgJ1+s",
+            "VrtvFeahiRX4+Q/DGvZ96NSgAesmHfnLao1qFD0V37AJxoIm612oWHh0pXbi6x9x",
+            "7K9ubiLtEfSahHI5VYThv3si+509t+/rCw9uonT7GZUBAgMBAAE=",
+            "-----END PUBLIC KEY-----",
+          ].join("\n");
+
+          function stop(status) {
+            console.log(status);
+            process.exitCode = 1;
+          }
+
+          async function main() {
+            const {
+              BATCH_API_KEY: apiKey,
+              GITHUB_EVENT_NAME: event,
+              GITHUB_REF: ref,
+              GITHUB_REPOSITORY: actualRepository,
+              GITHUB_RUN_ID: runId,
+              GITHUB_RUN_ATTEMPT: runAttempt,
+              GITHUB_SHA: headSha,
+              RUNNER_TEMP: runnerTemp,
+            } = process.env;
+            const runNumber = /^[1-9][0-9]*$/u;
+            if (
+              event !== "workflow_dispatch" || ref !== "refs/heads/main" ||
+              actualRepository !== repository || !runNumber.test(runId ?? "") ||
+              !runNumber.test(runAttempt ?? "") || !/^[a-f0-9]{40}$/u.test(headSha ?? "") ||
+              !runnerTemp
+            ) return stop("RECEIPT_CONTEXT_INVALID");
+            if (!apiKey || /\s/u.test(apiKey)) return stop("BATCH_AUTH_UNAVAILABLE");
+
+            const publicKey = createPublicKey(publicKeyPem);
+            const digest = createHash("sha256")
+              .update(publicKey.export({ type: "spki", format: "der" })).digest("hex");
+            if (
+              digest !== keyFingerprint || publicKey.asymmetricKeyType !== "rsa" ||
+              publicKey.asymmetricKeyDetails?.modulusLength !== 3072
+            ) return stop("RECEIPT_RECIPIENT_INVALID");
+
+            let response;
+            try {
+              response = await fetch("https://api.openai.com/v1/batches?limit=1", {
+                method: "GET",
+                headers: { Authorization: `Bearer ${apiKey}` },
+                redirect: "error",
+                signal: AbortSignal.timeout(15_000),
+              });
+            } catch {
+              return stop("BATCH_READ_FAILED");
+            }
+            await response.body?.cancel().catch(() => {});
+            if (response.status !== 200) return stop(`BATCH_READ_HTTP_${response.status}`);
+
+            const projectId = response.headers.get("openai-project");
+            if (!projectId) return stop("BATCH_PROJECT_HEADER_MISSING");
+            if (!/^proj_[A-Za-z0-9_-]{1,128}$/u.test(projectId))
+              return stop("BATCH_PROJECT_HEADER_INVALID");
+
+            const ciphertext = publicEncrypt(
+              { key: publicKey, padding: constants.RSA_PKCS1_OAEP_PADDING, oaepHash: "sha256" },
+              Buffer.from(projectId, "ascii"),
+            ).toString("base64url");
+            const directory = join(runnerTemp, "openai-batch-project-receipt");
+            mkdirSync(directory, { mode: 0o700 });
+            writeFileSync(join(directory, "receipt.json"), JSON.stringify({
+              schemaVersion: 1, consumer, repository, runId, runAttempt, headSha,
+              keyFingerprint, ciphertext,
+            }) + "\n", { flag: "wx", mode: 0o600 });
+            console.log("BATCH_PROJECT_RECEIPT_SEALED");
+          }
+          main().catch(() => stop("RECEIPT_GENERATION_FAILED"));
+          NODE
+
+      - name: Preserve only the sealed receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: openai-batch-project-receipt
+          path: ${{ runner.temp }}/openai-batch-project-receipt/receipt.json
+          retention-days: 1
+          if-no-files-found: error
