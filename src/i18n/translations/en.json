@@ -10,13 +10,13 @@
   },
   "announcement": {
     "enabled": true,
-    "title": "Important: We’re currently unable to receive inquiries by email, phone, or through our contact form",
-    "body": "This is due to an outage affecting the email and phone services we use. We sincerely apologize for the inconvenience.",
+    "title": "Notice: The outage affecting email, phone, and our contact form has been resolved",
+    "body": "Due to the outage, we were unable to receive emails or contact form submissions through November 30, or phone calls through December 4. If you tried to reach us during the affected period, please contact us again. We apologize for the inconvenience.",
     "href": "/notice/mail-phone-outage/",
     "ctaLabel": "View details",
     "startsAt": null,
     "endsAt": null,
-    "tone": "danger"
+    "tone": "amber"
   },
   "announcements": [
     {

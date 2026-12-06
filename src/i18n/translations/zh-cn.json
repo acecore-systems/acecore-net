@@ -10,13 +10,13 @@
   },
   "announcement": {
     "enabled": true,
-    "title": "【重要】我们暂时无法接收通过电子邮件、电话或联系表单发来的咨询",
-    "body": "这是由于我们使用的电子邮件和电话服务发生故障。由此给您带来的不便，我们深表歉意。",
+    "title": "【通知】电子邮件、电话和联系表单服务已恢复",
+    "body": "由于服务故障，我们未能收到截至11月30日通过电子邮件和联系表单发来的咨询，也未能接到截至12月4日打来的电话。如果您在上述相应时段内联系过我们，烦请再次联系我们。",
     "href": "/notice/mail-phone-outage/",
     "ctaLabel": "查看详情",
     "startsAt": null,
     "endsAt": null,
-    "tone": "danger"
+    "tone": "amber"
   },
   "announcements": [
     {

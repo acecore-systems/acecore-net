@@ -10,13 +10,13 @@
   },
   "announcement": {
     "enabled": true,
-    "title": "【Important】 Nous sommes actuellement injoignables par e-mail, par téléphone et via le formulaire de contact",
-    "body": "Cette interruption est due à une panne des services de messagerie et de téléphonie que nous utilisons. Nous vous prions de bien vouloir nous excuser pour la gêne occasionnée.",
+    "title": "【Information】 L’e-mail, le téléphone et le formulaire de contact sont de nouveau opérationnels",
+    "body": "En raison de cette panne, nous n’avons pas reçu les e-mails ni les messages envoyés via le formulaire de contact jusqu’au 30 novembre inclus, ni les appels téléphoniques jusqu’au 4 décembre inclus. Si vous avez tenté de nous joindre pendant la période concernée, merci de bien vouloir nous recontacter.",
     "href": "/notice/mail-phone-outage/",
     "ctaLabel": "En savoir plus",
     "startsAt": null,
     "endsAt": null,
-    "tone": "danger"
+    "tone": "amber"
   },
   "announcements": [
     {
