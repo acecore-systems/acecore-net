@@ -30,7 +30,6 @@ import {
 } from './site-translation-terms.ts'
 
 const API_BASE_URL = 'https://api.openai.com/v1'
-const BATCH_MODEL = 'muse-ember-1.0'
 const BATCH_ENDPOINT = '/v1/responses'
 const BATCH_METADATA_KEY = 'translation_system'
 const BATCH_METADATA_VALUE = 'acecore-net-v1'
@@ -922,7 +921,7 @@ function createBlogBatchRequest(
     method: 'POST',
     url: BATCH_ENDPOINT,
     body: {
-      model: BATCH_MODEL,
+      model: getDirectTranslationRoute().model,
       reasoning: { effort: 'medium' },
       max_output_tokens: 32768,
       instructions:
@@ -986,7 +985,7 @@ export function createSiteBatchRequest(
     method: 'POST',
     url: BATCH_ENDPOINT,
     body: {
-      model: BATCH_MODEL,
+      model: getDirectTranslationRoute().model,
       reasoning: { effort: 'medium' },
       max_output_tokens: 32768,
       instructions:
@@ -1043,7 +1042,7 @@ function createDeleteBatchRequest(metadata: RequestMetadata): BatchInputLine {
     method: 'POST',
     url: BATCH_ENDPOINT,
     body: {
-      model: BATCH_MODEL,
+      model: getDirectTranslationRoute().model,
       reasoning: { effort: 'medium' },
       instructions: 'Return the requested JSON object without additional text.',
       input: 'Confirm this translation source deletion.',
