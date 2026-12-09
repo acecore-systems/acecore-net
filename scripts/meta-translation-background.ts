@@ -11,6 +11,7 @@ export interface MetaJournalEntry {
   state: 'queued' | 'dispatching' | 'submitted' | 'failed' | 'superseded'
   requestKey: string
   ownerGroupId?: string
+  model?: string
   deletingAt?: string
   responseId?: string
   deletedAt?: string
@@ -43,6 +44,8 @@ export interface JournalStore {
 const BRANCH = 'translation/meta-journal'
 const JOURNAL_PATH = '.translation-meta/journal.json'
 const BASE_URL = 'https://api.meta.ai/v1'
+const META_TRANSLATION_MODEL = 'muse-ember-1.1'
+const LEGACY_META_MODEL = 'muse-ember-1.0'
 const empty = (): MetaJournal => ({ version: 1, groups: {} })
 
 function snapshot(journal: MetaJournal): void {
@@ -174,12 +177,10 @@ export function createGitHubJournalStore(
     },
   }
 }
-export function metaBackgroundBody(
-  body: Record<string, unknown>,
-): Record<string, unknown> {
+export function metaBackgroundBody(body: Record<string, unknown>) {
   return {
     ...body,
-    model: 'muse-ember-1.0',
+    model: META_TRANSLATION_MODEL,
     reasoning: { effort: 'medium' },
     background: true,
     store: true,
@@ -188,14 +189,22 @@ export function metaBackgroundBody(
 export function metaRequestHash(customId: string): string {
   return createHash('sha256').update(customId).digest('hex')
 }
+function journalInput(input: MetaTranslationInput): MetaTranslationInput {
+  // Keep the old hash for existing requests even when the model in the draft changes.
+  return Object.hasOwn(input.body, 'model')
+    ? { ...input, body: { ...input.body, model: LEGACY_META_MODEL } }
+    : input
+}
 export function metaInputHash(input: MetaTranslationInput): string {
-  return createHash('sha256').update(JSON.stringify(input)).digest('hex')
+  return createHash('sha256')
+    .update(JSON.stringify(journalInput(input)))
+    .digest('hex')
 }
 export function metaGroupId(inputs: readonly MetaTranslationInput[]): string {
   return (
     'meta-' +
     createHash('sha256')
-      .update(JSON.stringify(inputs))
+      .update(JSON.stringify(inputs.map(journalInput)))
       .digest('hex')
       .slice(0, 32)
   )
@@ -221,6 +230,7 @@ export async function submitMetaTranslations(
       }
   })
   for (let index = 0; index < inputs.length; index++) {
+    const request = metaBackgroundBody(inputs[index].body)
     let reserved = false
     await store.mutate((journal) => {
       reserved = false
@@ -250,10 +260,12 @@ export async function submitMetaTranslations(
         if (active) {
           entry.state = active.state
           entry.ownerGroupId = active.ownerGroupId
+          entry.model = active.model
           entry.responseId = active.responseId
         } else {
           entry.state = 'dispatching'
           entry.ownerGroupId = id
+          entry.model = request.model
           reserved = true
         }
       }
@@ -269,7 +281,7 @@ export async function submitMetaTranslations(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...metaBackgroundBody(inputs[index].body),
+          ...request,
           metadata: {
             translation_group: id,
             request_hash: metaRequestHash(inputs[index].custom_id),
@@ -403,7 +415,6 @@ export async function reconcileMetaReceipt(
   }
   if (
     value.id !== receipt.responseId ||
-    value.model !== 'muse-ember-1.0' ||
     value.metadata?.translation_group !== receipt.groupId ||
     value.metadata?.request_hash !== metaRequestHash(receipt.customId)
   )
@@ -422,6 +433,8 @@ export async function reconcileMetaReceipt(
         ))
     )
       throw new Error('meta_receipt_state_mismatch')
+    if (value.model !== (entry.model ?? LEGACY_META_MODEL))
+      throw new Error('meta_receipt_mismatch')
     for (const otherGroup of Object.values(journal.groups))
       for (const target of otherGroup.entries)
         if (
@@ -554,7 +567,7 @@ export async function collectMetaGroup(
         { translation_group?: unknown; request_hash?: unknown } | undefined
       if (
         body.id !== entry.responseId ||
-        body.model !== 'muse-ember-1.0' ||
+        body.model !== (entry.model ?? LEGACY_META_MODEL) ||
         metadata?.translation_group !== (entry.ownerGroupId ?? group.id) ||
         metadata?.request_hash !== metaRequestHash(entry.customId)
       )

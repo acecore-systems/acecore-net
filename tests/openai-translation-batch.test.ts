@@ -413,7 +413,7 @@ test('Meta background送信はmedium・明示保存で実IDをjournalに記録�
   const fetchMock: typeof fetch = async (_url, init) => {
     posts++
     const request = JSON.parse(String(init?.body))
-    assert.equal(request.model, 'muse-ember-1.0')
+    assert.equal(request.model, 'muse-ember-1.1')
     assert.deepEqual(request.reasoning, { effort: 'medium' })
     assert.equal(request.background, true)
     assert.equal(request.store, true)
@@ -432,12 +432,83 @@ test('Meta background送信はmedium・明示保存で実IDをjournalに記録�
       customId: 'synthetic:ja:hash',
       requestKey: metaInputHash(metaInputs[0]),
       ownerGroupId: id,
+      model: 'muse-ember-1.1',
       state: 'submitted',
       responseId: 'resp_synthetic',
     },
   ])
   await submitMetaTranslations(metaInputs, store, 'test-key', fetchMock)
   assert.equal(posts, 1)
+})
+
+test('旧モデルで受付済みの翻訳はハッシュを引き継ぎ旧モデルの結果を回収する', async () => {
+  const store = memoryJournal()
+  const customId = 'fixture-legacy-job'
+  const inputs = [
+    {
+      custom_id: customId,
+      body: { model: 'muse-ember-1.1', input: 'synthetic' },
+    },
+  ]
+  const id = 'meta-76acba589d3c29b5eca7148cb027fcdb'
+  await store.mutate((journal) => {
+    journal.groups[id] = {
+      id,
+      createdAt: '2026-12-08T00:00:00Z',
+      entries: [
+        {
+          customId,
+          requestKey:
+            'd585df82ec0458c76912cfd9a266b05587f995b5e1234038e66038eff9f7481c',
+          responseId: 'resp_legacy',
+          ownerGroupId: id,
+          state: 'submitted',
+        },
+      ],
+    }
+  })
+  const existing = await submitMetaTranslations(
+    inputs,
+    store,
+    'test-key',
+    async () => {
+      assert.fail(
+        'A change in the configured model must not resend an accepted request',
+      )
+    },
+  )
+  assert.equal(existing, id)
+  const journal = await store.read()
+  const response = (model: string) => async () =>
+    Response.json({
+      id: 'resp_legacy',
+      model,
+      status: 'completed',
+      metadata: {
+        translation_group: id,
+        request_hash: metaRequestHash(customId),
+      },
+    })
+  assert.equal(
+    (
+      await collectMetaGroup(
+        journal,
+        new Set(),
+        'test-key',
+        response('muse-ember-1.0'),
+      )
+    )?.id,
+    id,
+  )
+  await assert.rejects(
+    collectMetaGroup(
+      journal,
+      new Set(),
+      'test-key',
+      response('muse-ember-1.1'),
+    ),
+    /meta_poll_mismatch/,
+  )
 })
 
 test('POST応答消失は不明状態に残り、再実行しても自動再送しない', async () => {
@@ -474,7 +545,7 @@ test('background完了のみ既存collector互換形式に戻し、pendingとID�
     await collectMetaGroup(journal, new Set(), 'test-key', async () =>
       Response.json({
         id: 'resp_synthetic',
-        model: 'muse-ember-1.0',
+        model: 'muse-ember-1.1',
         status: 'in_progress',
         metadata: {
           translation_group: id,
@@ -491,7 +562,7 @@ test('background完了のみ既存collector互換形式に戻し、pendingとID�
     async () =>
       Response.json({
         id: 'resp_synthetic',
-        model: 'muse-ember-1.0',
+        model: 'muse-ember-1.1',
         status: 'completed',
         metadata: {
           translation_group: id,
@@ -512,7 +583,7 @@ test('background完了のみ既存collector互換形式に戻し、pendingとID�
     collectMetaGroup(journal, new Set(), 'test-key', async () =>
       Response.json({
         id: 'resp_other',
-        model: 'muse-ember-1.0',
+        model: 'muse-ember-1.1',
         status: 'completed',
       }),
     ),
@@ -730,7 +801,7 @@ test('probe専用経路は通常schemaで合成1件をPOST、GET、DELETEしてr
       calls.push(`${method} ${String(url)}`)
       if (method === 'POST') {
         const body = JSON.parse(String(init?.body))
-        assert.equal(body.model, 'muse-ember-1.0')
+        assert.equal(body.model, 'muse-ember-1.1')
         assert.equal(body.background, true)
         assert.equal(body.store, true)
         assert.deepEqual(body.metadata, {
@@ -746,7 +817,7 @@ test('probe専用経路は通常schemaで合成1件をPOST、GET、DELETEしてr
       if (method === 'DELETE') return new Response(null, { status: 200 })
       return Response.json({
         id: 'resp_probe',
-        model: 'muse-ember-1.0',
+        model: 'muse-ember-1.1',
         status: 'completed',
         metadata: {
           translation_group: 'meta-probe',
@@ -816,7 +887,7 @@ test('receipt復旧はMeta GETのmetadataと元journalを照合しPOSTを再送�
     assert.equal(init?.method, undefined)
     return Response.json({
       id: receipt.responseId,
-      model: 'muse-ember-1.0',
+      model: 'muse-ember-1.1',
       metadata: {
         translation_group: receipt.groupId,
         request_hash: metaRequestHash(receipt.customId),
@@ -915,7 +986,7 @@ test('別groupも不明な送信を再送せずreceipt復旧を共有する', as
     async () =>
       Response.json({
         id: 'resp_recovered',
-        model: 'muse-ember-1.0',
+        model: 'muse-ember-1.1',
         metadata: {
           translation_group: groupId,
           request_hash: metaRequestHash(metaInputs[0].custom_id),

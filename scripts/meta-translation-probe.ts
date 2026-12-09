@@ -32,6 +32,7 @@ export async function runMetaTranslationProbe(
   let id: string | undefined
   let terminal = false
   const input = createMetaTranslationProbeInput()
+  const body = metaBackgroundBody(input.body)
   const probeMetadata = {
     translation_group: 'meta-probe',
     request_hash: metaRequestHash(input.custom_id),
@@ -45,7 +46,7 @@ export async function runMetaTranslationProbe(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        ...metaBackgroundBody(input.body),
+        ...body,
         metadata: probeMetadata,
       }),
       signal: AbortSignal.timeout(120_000),
@@ -70,7 +71,7 @@ export async function runMetaTranslationProbe(
         { translation_group?: unknown; request_hash?: unknown } | undefined
       if (
         value.id !== id ||
-        value.model !== 'muse-ember-1.0' ||
+        value.model !== body.model ||
         metadata?.translation_group !== probeMetadata.translation_group ||
         metadata?.request_hash !== probeMetadata.request_hash
       )
