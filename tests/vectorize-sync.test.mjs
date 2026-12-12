@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -8,6 +9,7 @@ import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
+  checkVectorizeVersion,
   extractEmbeddingData,
   parseArguments,
   syncVectorize,
@@ -158,6 +160,55 @@ test('corpusと既存indexの差分だけをupsert・deleteする', async () => 
     1,
   )
   assert.equal(calls.filter(({ url }) => url.endsWith('/query')).length, 1)
+})
+
+test('公開バージョンとの照合は完全なID列挙だけを読み、差分や索引の欠落を検出する', async () => {
+  const ids = createCorpus().chunks.map(({ id }) => id)
+  const options = {
+    accountId: 'account',
+    apiToken: 'token',
+    indexName: PRODUCTION_INDEX,
+  }
+  const version = createHash('sha256')
+    .update([...ids].sort().join('\n'))
+    .digest('hex')
+    .slice(0, 20)
+  for (const [remoteIds, expected] of [
+    [ids, true],
+    [[...ids.slice(1), managedId(ids.length)], false],
+  ]) {
+    const calls = []
+    const fetchImpl = async (input, init = {}) => {
+      assert.equal(init.method ?? 'GET', 'GET')
+      const url = new URL(input)
+      calls.push(url)
+      if (url.pathname.endsWith(PRODUCTION_INDEX)) return indexResponse()
+      assert.match(url.pathname, /\/list$/u)
+      const second = url.searchParams.get('cursor') === 'next'
+      return cloudflareResponse({
+        vectors: (second ? remoteIds.slice(100) : remoteIds.slice(0, 100)).map(
+          (id) => ({ id }),
+        ),
+        isTruncated: !second,
+        ...(!second ? { nextCursor: 'next' } : {}),
+      })
+    }
+    assert.equal(
+      await checkVectorizeVersion(version, { ...options, fetchImpl }),
+      expected,
+    )
+    assert.equal(calls.length, 3)
+  }
+  assert.equal(
+    await checkVectorizeVersion(version, {
+      ...options,
+      fetchImpl: async (_input, init = {}) => {
+        assert.equal(init.method ?? 'GET', 'GET')
+        return new Response('{}', { status: 404 })
+      },
+    }),
+    false,
+  )
 })
 
 test('Voyage同期では公開corpusをdocument形式で埋め込みindex順にupsertする', async () => {

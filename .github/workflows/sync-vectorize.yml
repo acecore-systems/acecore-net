@@ -77,11 +77,13 @@ jobs:
           if [[ "$EVENT_NAME" == "push" ]]; then
             site_commit="$PUSH_COMMIT"
           else
-            site_commit="$(
+            deployment="$(
               node --experimental-strip-types tooling/scripts/wait-for-deployment.ts \
                 https://acecore.net/.well-known/acecore-build.json \
-                --print-current
+                --print-current-with-version
             )"
+            read -r site_commit corpus_version <<< "$deployment"
+            echo "version=$corpus_version" >> "$GITHUB_OUTPUT"
           fi
           site_commit="${site_commit,,}"
 
@@ -103,7 +105,57 @@ jobs:
 
           echo "commit=$site_commit" >> "$GITHUB_OUTPUT"
 
+      - name: Check if the published corpus already matches the active indexes
+        id: probe
+        if: github.event_name == 'schedule'
+        shell: bash
+        env:
+          BUILT_COMMIT: ${{ steps.site.outputs.commit }}
+          CORPUS_VERSION: ${{ steps.site.outputs.version }}
+          BGE_ENABLED: ${{ vars.NET_BGE_SYNC_ENABLED != 'false' }}
+          VOYAGE_ENABLED: ${{ vars.NET_VOYAGE_SYNC_ENABLED == 'true' }}
+          CLOUDFLARE_ACCOUNT_ID: db9b62f409f463da7acbcc374b8385d0
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_SEARCH_PRODUCTION_API_TOKEN }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+        run: |
+          check_index() {
+            local index="$1"
+            node --experimental-strip-types tooling/scripts/sync-vectorize.ts \
+              --index "$index" --confirm-production "$index" --check-version "$CORPUS_VERSION"
+          }
+
+          bge=disabled
+          voyage=disabled
+          if [[ "$BGE_ENABLED" == "true" ]]; then
+            bge="$(check_index acecore-net-search-bge-m3-1024-production-v2)"
+          fi
+          if [[ "$VOYAGE_ENABLED" == "true" ]]; then
+            # Keep the existing credential check even when no embeddings will be requested.
+            if [[ -z "${VOYAGE_API_KEY:-}" ]]; then
+              echo "::error::The Voyage credential must be configured."
+              exit 1
+            fi
+            voyage="$(check_index acecore-net-search-voyage-4-lite-1024-production-v2)"
+          fi
+
+          if [[ "$bge" != "current" && "$bge" != "disabled" ]] ||
+             [[ "$voyage" != "current" && "$voyage" != "disabled" ]]; then
+            echo "needs_build=true" >> "$GITHUB_OUTPUT"
+          else
+            deployment="$(
+              node --experimental-strip-types tooling/scripts/wait-for-deployment.ts \
+                https://acecore.net/.well-known/acecore-build.json \
+                --print-current-with-version
+            )"
+            if [[ "$deployment" != "$BUILT_COMMIT $CORPUS_VERSION" ]]; then
+              echo "::error::Pages deployment changed while checking Vectorize."
+              exit 1
+            fi
+            echo "needs_build=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check out deployed site source
+        if: steps.probe.outputs.needs_build != 'false'
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.site.outputs.commit }}
@@ -111,16 +163,19 @@ jobs:
           persist-credentials: false
 
       - name: Install deployed site dependencies
+        if: steps.probe.outputs.needs_build != 'false'
         working-directory: site
         run: npm ci
 
       - name: Build deployed site corpus
+        if: steps.probe.outputs.needs_build != 'false'
         working-directory: site
         env:
           COMMIT_SHA: ${{ steps.site.outputs.commit }}
         run: npm run build
 
       - name: Confirm the built commit is still public
+        if: steps.probe.outputs.needs_build != 'false'
         env:
           BUILT_COMMIT: ${{ steps.site.outputs.commit }}
         run: >-
@@ -131,7 +186,7 @@ jobs:
           site/.vectorize/corpus.json
 
       - name: Sync production Vectorize index
-        if: vars.NET_BGE_SYNC_ENABLED != 'false'
+        if: steps.probe.outputs.needs_build != 'false' && vars.NET_BGE_SYNC_ENABLED != 'false'
         working-directory: site
         shell: bash
         env:
@@ -147,7 +202,7 @@ jobs:
             --confirm-production "$VECTORIZE_INDEX_NAME"
 
       - name: Sync Voyage production Vectorize index
-        if: vars.NET_VOYAGE_SYNC_ENABLED == 'true'
+        if: steps.probe.outputs.needs_build != 'false' && vars.NET_VOYAGE_SYNC_ENABLED == 'true'
         working-directory: site
         shell: bash
         env:

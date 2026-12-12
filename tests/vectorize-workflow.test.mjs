@@ -117,8 +117,14 @@ test('Voyage定期同期も公開corpus確認と同じ削除制限を使う', as
   )
 
   assert.equal(job.environment.name, 'cloudflare-search-production')
-  assert.equal(bge.if, "vars.NET_BGE_SYNC_ENABLED != 'false'")
-  assert.equal(voyage.if, "vars.NET_VOYAGE_SYNC_ENABLED == 'true'")
+  assert.equal(
+    bge.if,
+    "steps.probe.outputs.needs_build != 'false' && vars.NET_BGE_SYNC_ENABLED != 'false'",
+  )
+  assert.equal(
+    voyage.if,
+    "steps.probe.outputs.needs_build != 'false' && vars.NET_VOYAGE_SYNC_ENABLED == 'true'",
+  )
   assert.equal(voyage.env.VOYAGE_API_KEY, '${{ secrets.VOYAGE_API_KEY }}')
   assert.equal(
     voyage.env.VECTORIZE_INDEX_NAME,
@@ -132,4 +138,30 @@ test('Voyage定期同期も公開corpus確認と同じ削除制限を使う', as
     voyage.run,
     /--(?:allow-large-delete|expected-delete-count|expected-plan-id)/u,
   )
+})
+
+test('定期照合が一致した場合だけサイトビルドを省き、手動復旧と公開確認を維持する', async () => {
+  const workflow = load(await readFile(workflowPath, 'utf8'))
+  const steps = workflow.jobs['sync-production'].steps
+  const probe = steps.find(({ id }) => id === 'probe')
+  assert.equal(probe.if, "github.event_name == 'schedule'")
+  assert.match(
+    probe.run,
+    /--confirm-production "\$index" --check-version "\$CORPUS_VERSION"/u,
+  )
+  assert.match(
+    probe.run,
+    /--print-current-with-version[\s\S]*"\$BUILT_COMMIT \$CORPUS_VERSION"/u,
+  )
+  for (const name of [
+    'Check out deployed site source',
+    'Install deployed site dependencies',
+    'Build deployed site corpus',
+    'Confirm the built commit is still public',
+  ]) {
+    assert.equal(
+      steps.find((step) => step.name === name).if,
+      "steps.probe.outputs.needs_build != 'false'",
+    )
+  }
 })
