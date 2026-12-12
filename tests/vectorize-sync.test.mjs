@@ -15,7 +15,7 @@ import {
 } from '../scripts/sync-vectorize.ts'
 
 const PRODUCTION_INDEX = 'acecore-net-search-bge-m3-1024-production-v2'
-const VOYAGE_INDEX = 'acecore-net-search-voyage-4-lite-1024-production-v1'
+const VOYAGE_INDEX = 'acecore-net-search-voyage-4-lite-1024-production-v2'
 const PREVIOUS_PRODUCTION_INDEX = 'acecore-net-search-bge-m3-1024-production-v1'
 const RETIRED_PRODUCTION_INDEX = 'acecore-net-search-openai-1536-production-v2'
 const LOCALES = ['ja', 'en', 'zh-cn', 'es', 'pt', 'fr', 'ko', 'de', 'ru']
@@ -525,6 +525,15 @@ test('同期先indexを承認済みreplacementだけに制限する', async () =
       indexName: PRODUCTION_INDEX,
       logger: silentLogger,
     }),
+  )
+  await assert.rejects(
+    syncVectorize({
+      corpusFile,
+      dryRun: true,
+      indexName: 'acecore-net-search-voyage-4-lite-1024-production-v1',
+      logger: silentLogger,
+    }),
+    /must be one of/u,
   )
   await assert.rejects(
     syncVectorize({

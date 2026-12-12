@@ -122,7 +122,7 @@ test('Voyage定期同期も公開corpus確認と同じ削除制限を使う', as
   assert.equal(voyage.env.VOYAGE_API_KEY, '${{ secrets.VOYAGE_API_KEY }}')
   assert.equal(
     voyage.env.VECTORIZE_INDEX_NAME,
-    'acecore-net-search-voyage-4-lite-1024-production-v1',
+    'acecore-net-search-voyage-4-lite-1024-production-v2',
   )
   assert.match(
     voyage.run,

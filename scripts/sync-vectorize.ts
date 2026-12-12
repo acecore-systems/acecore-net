@@ -170,7 +170,7 @@ const MIN_LOCALE_VECTOR_COUNTS: Readonly<LocaleCounts> = Object.freeze({
 })
 const MANAGED_VECTOR_ID_PATTERN = /^v1-[0-9a-f]{48}$/
 const PRODUCTION_INDEX_NAME = 'acecore-net-search-bge-m3-1024-production-v2'
-const VOYAGE_INDEX_NAME = 'acecore-net-search-voyage-4-lite-1024-production-v1'
+const VOYAGE_INDEX_NAME = 'acecore-net-search-voyage-4-lite-1024-production-v2'
 const VOYAGE_EMBEDDINGS_URL = 'https://ai.mongodb.com/v1/embeddings'
 const ALLOWED_INDEX_NAMES = new Set<string>([
   PRODUCTION_INDEX_NAME,
