@@ -93,7 +93,7 @@ npm run typecheck:functions
 `.github/workflows/sync-vectorize.yml` は次の動作をします。
 
 - `main` push: production Pagesが同じcommitを公開したことを `.well-known/acecore-build.json` で確認し、corpus build後にも公開commitとcorpus versionの両方が変わっていないことを再確認してからproduction indexを同期する。
-- 15分ごとのreconciler: 現在公開中のbuild markerを読み、40文字のGit SHAであり、`origin/main` のancestorであることを検証してproduction indexを再同期する。concurrencyで待機中のrunが置換された場合も、次回のreconcilerが公開状態へ収束させる。
+- 毎時23分のreconciler: 現在公開中のbuild markerを読み、40文字のGit SHAであり、`origin/main` のancestorであることを検証してproduction indexを再同期する。concurrencyで待機中のrunが置換された場合も、次回のreconcilerが公開状態へ収束させる。
 - 手動production: 現在公開中のmain由来corpusをproduction indexへ再同期する。
 
 workflowの同期先は固定名 `acecore-net-search-bge-m3-1024-production-v2` です。1024次元・cosineの新規indexへ公開corpusを全量upsertし、ID集合の完全一致とquery canaryを確認してからProduction bindingを切り替えます。同期scriptのallowlistもv2だけを許可し、保持する旧BGE-M3 v1や他サイトのindexは対象にしません。以後のupsertが発生したrunは、mutation完了とID集合の完全一致に加え、今回upsertしたvectorをREST queryして結果にそのIDが含まれることを確認します。
