@@ -45,7 +45,7 @@ test('同じ次元の別モデルを配布しても既存Voyage索引への検�
 
   await assert.rejects(
     syncVectorize({
-      indexName: 'acecore-net-search-voyage-4-lite-1024-production-v1',
+      indexName: 'acecore-net-search-voyage-4-lite-1024-production-v2',
       voyageApiKey: 'synthetic',
       fetchImpl: unexpected,
     }),
