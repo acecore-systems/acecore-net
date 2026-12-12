@@ -70,7 +70,7 @@ Production indexは `@cf/baai/bge-m3` に合わせて `dimensions: 1024`、`metr
 
 2026-08-14の公開corpusは341 vectorsで、正規名indexの330 vectorsに対して106 upsert・95 delete（28.8%）となり、20%の安全gateがmutation前に停止しました。既存indexへ大量deleteを適用せず、承認済みのreplacement `acecore-net-search-openai-1536-production-v3` を新規作成して341 vectorsを全量upsertしました。同期workflowでID集合の完全一致とquery canaryを確認してからProduction bindingをv3へ切り替え、正規名indexは330 vectorsのままロールバック用に保持します。同期workflowとscriptはv3だけをmutation許可対象に固定します。
 
-2026-12-13のVoyage同期は、v1の449件から108件（24.1%）を削除する計画を検出して停止しました。同期先を `acecore-net-search-voyage-4-lite-1024-production-v2` に限定し、v1を読み取り用に保持します。公開中のコーパスとv2のID集合の一致と検索テストの成功を確認してから、別PRでサイト、共有チャット、Alpha Chat、Portalの参照先を切り替えます。途中で失敗した場合はv1の参照を維持します。
+2026-12-13のVoyage同期は、v1の449件から108件（24.1%）を削除する計画を検出して停止しました。[v2の初回同期](https://github.com/acecore-systems/acecore-net/actions/runs/49002277268)で、公開コーパス `4822e24b626d1b3bc819` の450件を削除なしで登録し、ID集合の一致と検索テストの成功を確認しました。本番検索と同期に `acecore-net-search-voyage-4-lite-1024-production-v2` を使用し、v1はロールバック用に保持します。
 
 2026-10-15の公開corpus `cdf2a67613f9e82bc54c` は345 vectorsで、BGE-M3 v1 indexの386 vectorsに対して132 upsert・173 delete（44.8%）となり、20%の安全gateがmutation前に停止しました。1024次元・cosineのreplacement `acecore-net-search-bge-m3-1024-production-v2` へ、公開build markerと一致する345 vectorsを全量同期しました。削除件数を0に固定し、mutation `00c7f6ab-b021-4605-a5f8-6c2f10e2a53c` の反映、ID集合の完全一致、query canaryの成功を確認しています。本番bindingの切替はこの検証後にレビュー済みPRのマージで行います。旧 `acecore-net-search-bge-m3-1024-production-v1` は386 vectorsのまま保持し、この復旧でmutation・削除しません。
 
