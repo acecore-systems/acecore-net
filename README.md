@@ -170,7 +170,7 @@ Sveltia CMSまたは通常のGit commitで日本語の記事・固定ページ�
 
 1. `.github/workflows/submit-openai-translation-batch.yml` が日本語sourceの更新を検出する
 2. 同じsourceへの続けての修正をまとめるため15分待ち、最新の`main`と一致する変更だけをOpenAI Batchへ投入する
-3. `.github/workflows/collect-openai-translation-batch.yml` が完了済みBatchを15分間隔で回収する
+3. `.github/workflows/collect-openai-translation-batch.yml` が完了済みBatchを毎時2分に回収する。過去30時間以内に投入ワークフローの実行がある場合や履歴を確認できない場合は、毎時17・32・47分にも回収する
 4. 専用GitHub Appが`translation/openai/{batchId}` branchとDraft PRを作成する
 5. `Translation PR Build`が成功し、source hashが現在の日本語sourceと一致する場合だけDraftを解除してGitHubのAuto-mergeを予約する
 6. behindの場合は検証したHEAD SHAを指定して最新の`main`を取り込み、required checkの`Build and Format`が成功した時点でGitHubがsquash mergeする
