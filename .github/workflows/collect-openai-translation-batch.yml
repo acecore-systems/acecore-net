@@ -2,7 +2,8 @@ name: Collect OpenAI Translation Batch
 
 on:
   schedule:
-    - cron: '2,17,32,47 * * * *'
+    - cron: '2 * * * *'
+    - cron: '17,32,47 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -11,7 +12,47 @@ permissions:
   pull-requests: write
 
 jobs:
+  recent-submission:
+    if: github.event.schedule == '17,32,47 * * * *'
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      idle: ${{ steps.lookup.outputs.idle }}
+    steps:
+      - id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs'
+          const { GITHUB_API_URL, GITHUB_REPOSITORY, GH_TOKEN, GITHUB_OUTPUT } = process.env
+          const url = new URL(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/submit-openai-translation-batch.yml/runs`)
+          const since = new Date(Date.now() - 30 * 3600_000).toISOString().slice(0, 19) + 'Z'
+          url.searchParams.set('created', '>=' + since)
+          url.searchParams.set('per_page', '1')
+          try {
+            const response = await fetch(url, {
+              headers: { Authorization: `Bearer ${GH_TOKEN}` },
+              signal: AbortSignal.timeout(15000),
+            })
+            if (!response.ok) throw new Error(`HTTP ${response.status}`)
+            const data = await response.json()
+            if (data.total_count === 0 && Array.isArray(data.workflow_runs) && data.workflow_runs.length === 0) {
+              appendFileSync(GITHUB_OUTPUT, 'idle=true\n')
+            }
+          } catch {
+            console.warn('::warning::Could not check recent submissions. Running the collector.')
+          }
+          NODE
+
   collect:
+    # Always collect at :02, on non-scheduled events, and on lookup failure.
+    needs: recent-submission
+    if: >-
+      ${{ !cancelled() && (needs.recent-submission.result != 'success' ||
+      needs.recent-submission.outputs.idle != 'true') }}
     runs-on: ubuntu-latest
 
     steps:
