@@ -10,6 +10,7 @@ import {
 } from '../functions/lib/voyage-embedding.ts'
 
 import {
+  calculateSearchCorpusVersion,
   SEARCH_DISTANCE_METRIC,
   SEARCH_EMBEDDING_DIMENSIONS,
   SEARCH_EMBEDDING_MODEL,
@@ -136,6 +137,7 @@ interface ParsedArguments {
   expectedPlanId?: string
   indexName?: string
   corpusFile: string
+  checkVersion?: string
 }
 
 const API_BASE_URL = 'https://api.cloudflare.com/client/v4'
@@ -1027,24 +1029,76 @@ function sleep(milliseconds: number): Promise<void> {
   return new Promise<void>((resolve) => setTimeout(resolve, milliseconds))
 }
 
+export async function checkVectorizeVersion(
+  expectedVersion: string,
+  {
+    accountId = process.env.CLOUDFLARE_ACCOUNT_ID,
+    apiToken = process.env.CLOUDFLARE_API_TOKEN,
+    indexName = process.env.VECTORIZE_INDEX_NAME ?? PRODUCTION_INDEX_NAME,
+    fetchImpl = globalThis.fetch,
+    requestTimeoutMs = REQUEST_TIMEOUT_MS,
+    retryBaseDelayMs = RETRY_BASE_DELAY_MS,
+    sleepImpl = sleep,
+    randomImpl = Math.random,
+    logger = console,
+  }: SyncVectorizeOptions = {},
+): Promise<boolean> {
+  if (!/^[0-9a-f]{20}$/u.test(expectedVersion)) {
+    throw new Error('Expected a 20-character published corpus version.')
+  }
+  validateIndexName(indexName, { required: true })
+  if (indexName === VOYAGE_INDEX_NAME) requireVoyageEmbeddingModel()
+  const credentials = requireSyncCredentials({ accountId, apiToken, indexName })
+  const client = createCloudflareClient({
+    accountId: credentials.accountId,
+    apiToken: credentials.apiToken,
+    fetchImpl,
+    requestTimeoutMs,
+    retryBaseDelayMs,
+    sleepImpl,
+    randomImpl,
+  })
+  const index = await findIndex(client, indexName)
+  if (!index) return false
+  validateIndexConfiguration(index, indexName)
+  const ids = await listVectorIds(client, indexName, {
+    logger,
+    sleepImpl,
+    retryBaseDelayMs,
+  })
+  validateExistingVectorIds(ids, indexName)
+  if (ids.size < MIN_VECTOR_COUNT || ids.size > SEARCH_VECTOR_LIMIT)
+    return false
+  return calculateSearchCorpusVersion(ids) === expectedVersion
+}
+
+async function findIndex(
+  client: ApiClient,
+  indexName: string,
+): Promise<JsonRecord | null> {
+  try {
+    const payload = await client.request(
+      `/vectorize/v2/indexes/${encodeURIComponent(indexName)}`,
+    )
+    return getRequiredResponseResult(payload, 'Vectorize index')
+  } catch (error) {
+    // Cloudflare returns 410 for a deleted Vectorize name that can be reused.
+    if (
+      error instanceof CloudflareApiError &&
+      (error.status === 404 || error.status === 410)
+    )
+      return null
+    throw error
+  }
+}
+
 async function ensureIndex(
   client: ApiClient,
   indexName: string,
   { createIfMissing = true }: { createIfMissing?: boolean } = {},
 ): Promise<JsonRecord> {
-  const encodedName = encodeURIComponent(indexName)
-  try {
-    const payload = await client.request(`/vectorize/v2/indexes/${encodedName}`)
-    return getRequiredResponseResult(payload, 'Vectorize index')
-  } catch (error) {
-    // Cloudflare returns 410 for a deleted Vectorize name that can be reused.
-    if (
-      !(error instanceof CloudflareApiError) ||
-      (error.status !== 404 && error.status !== 410)
-    ) {
-      throw error
-    }
-  }
+  const index = await findIndex(client, indexName)
+  if (index) return index
 
   if (!createIfMissing) {
     throw new Error(
@@ -1425,6 +1479,8 @@ export function parseArguments(
       options.expectedPlanId = value
     } else if (argument === '--confirm-production') {
       confirmProduction = readArgumentValue(argv, ++index, argument)
+    } else if (argument === '--check-version') {
+      options.checkVersion = readArgumentValue(argv, ++index, argument)
     } else if (argument === '--index') {
       options.indexName = readArgumentValue(argv, ++index, argument)
     } else if (argument === '--corpus') {
@@ -1435,6 +1491,14 @@ export function parseArguments(
   }
 
   const targetIndex = options.indexName ?? PRODUCTION_INDEX_NAME
+  if (
+    options.checkVersion !== undefined &&
+    (options.dryRun || options.planOnly)
+  ) {
+    throw new Error(
+      '--check-version cannot be combined with --dry-run or --plan.',
+    )
+  }
   if (
     !options.dryRun &&
     !options.planOnly &&
@@ -1468,5 +1532,14 @@ function isDirectExecution(): boolean {
 }
 
 if (isDirectExecution()) {
-  await syncVectorize(parseArguments(process.argv.slice(2)))
+  const options = parseArguments(process.argv.slice(2))
+  if (options.checkVersion !== undefined) {
+    const matches = await checkVectorizeVersion(options.checkVersion, {
+      indexName: options.indexName,
+      logger: { log: (message) => console.error(message) },
+    })
+    console.log(matches ? 'current' : 'different')
+  } else {
+    await syncVectorize(options)
+  }
 }

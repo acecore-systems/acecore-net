@@ -89,12 +89,7 @@ export async function buildSearchCorpus({
       ])
       .filter(([, count]) => count > 0),
   )
-  const version = digest(
-    chunks
-      .map(({ id }) => id)
-      .sort()
-      .join('\n'),
-  ).slice(0, 20)
+  const version = calculateSearchCorpusVersion(chunks.map(({ id }) => id))
   const corpus = {
     schemaVersion: SEARCH_CORPUS_SCHEMA_VERSION,
     version,
@@ -120,6 +115,10 @@ export async function buildSearchCorpus({
   }
 
   return corpus
+}
+
+export function calculateSearchCorpusVersion(ids) {
+  return digest([...ids].sort().join('\n')).slice(0, 20)
 }
 
 export function extractSearchDocument(html, htmlFile, distDir) {

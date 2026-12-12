@@ -46,6 +46,7 @@ export type DeploymentCommand =
   | {
       kind: 'print-current'
       targetUrl: string
+      includeVersion?: boolean
     }
   | {
       kind: 'assert-current'
@@ -305,6 +306,14 @@ export function parseArguments(argv: readonly string[]): DeploymentCommand {
 
     return { kind: 'print-current', targetUrl }
   }
+  if (command === '--print-current-with-version') {
+    if (remaining.length > 0) {
+      throw new Error(
+        '--print-current-with-version does not accept additional arguments.',
+      )
+    }
+    return { kind: 'print-current', targetUrl, includeVersion: true }
+  }
 
   if (command === '--assert-current') {
     const [expectedCommit, corpusFile] = remaining
@@ -344,7 +353,12 @@ if (isDirectExecution()) {
   const command = parseArguments(process.argv.slice(2))
 
   if (command.kind === 'print-current') {
-    console.log(await readDeployedCommit(command.targetUrl))
+    const deployed = await readDeployedBuild(command.targetUrl)
+    console.log(
+      command.includeVersion
+        ? `${deployed.commit} ${deployed.searchCorpusVersion}`
+        : deployed.commit,
+    )
   } else if (command.kind === 'assert-current') {
     const corpus = JSON.parse(
       await readFile(resolve(command.corpusFile), 'utf8'),
