@@ -1894,7 +1894,7 @@ test('Previewを停止しProductionの確認済み検索だけを有効化する
     'utf8',
   )
   const productionIndexes = [
-    'acecore-net-search-voyage-4-lite-1024-production-v1',
+    'acecore-net-search-voyage-4-lite-1024-production-v2',
     'acecore-systems-search-voyage-4-lite-1024-production-v1',
     'acecore-schools-search-voyage-4-lite-1024-production-v1',
     'aceserver-wiki-search-voyage-4-lite-1024-production-v1',
