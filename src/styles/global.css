@@ -1,3 +1,4 @@
+@import './ace-ui.generated.css';
 /*
  * Tailwind CSS v4 のグローバル入口です。
  * UnoCSS では reset を注入していたため、既存画面の基本スタイルを揃える目的で
@@ -19,9 +20,7 @@
   --color-brand-900: #071f3e;
   --color-brand-950: #00022b;
 
-  --font-sans:
-    'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
-    'Yu Gothic UI', 'Yu Gothic', Meiryo, system-ui, sans-serif;
+  --font-sans: var(--ace-sans);
   --font-mono: Consolas, Monaco, monospace;
 
   /* UnoCSS で使っていた数値ウェイトを互換ユーティリティとして残す。 */
