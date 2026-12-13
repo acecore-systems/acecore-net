@@ -6,6 +6,7 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="color-scheme" content="light" />
     <title>Acecore ロゴの比較</title>
+    <link rel="stylesheet" href="/brand-preview/ace-ui.generated.css" />
     <style>
       * {
         box-sizing: border-box;
@@ -17,12 +18,7 @@
       }
       body {
         margin: 0;
-        font-family:
-          system-ui,
-          -apple-system,
-          'Segoe UI',
-          'Noto Sans JP',
-          sans-serif;
+        font-family: var(--ace-sans);
         line-height: 1.7;
       }
       main {
@@ -65,9 +61,10 @@
       .link {
         display: inline-flex;
         align-items: center;
-        min-height: 44px;
+        min-height: var(--ace-target);
         padding-block: 8px;
         font-weight: 650;
+        border-radius: var(--ace-radius);
       }
       .grid {
         display: grid;
