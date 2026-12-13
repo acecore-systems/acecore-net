@@ -9,3 +9,4 @@ workers/contact-email/worker-configuration.d.ts
 vendor/cast/
 **/ace-ui.generated.css
 **/ace-interactions.generated.js
+scripts/ace-fonts.generated.mjs
