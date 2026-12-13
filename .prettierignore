@@ -8,3 +8,4 @@ workers/sveltia-cms-auth/worker-configuration.d.ts
 workers/contact-email/worker-configuration.d.ts
 vendor/cast/
 **/ace-ui.generated.css
+**/ace-interactions.generated.js
