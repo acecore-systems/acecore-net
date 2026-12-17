@@ -85,6 +85,15 @@ const { locale } = Astro.props
           {t(locale, 'pages.services.pricingHeading')}
         </h2>
         <p class="mt-6 ac-muted">{t(locale, 'pages.services.pricingLead')}</p>
+        {locale === 'ja' && (
+          <a
+            class="mt-4 ac-btn-outline gap-x-2 flex-wrap"
+            href={'tel:' + SITE.phone.replaceAll('-', '')}
+          >
+            <span>見積り相談（会社代表・国内）</span>
+            <span class="whitespace-nowrap">{SITE.phone}</span>
+          </a>
+        )}
       </div>
       <ul class="pricing-destinations">
         {[
