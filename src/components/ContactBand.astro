@@ -1,24 +1,31 @@
 ---
 import Icon from './Icon.astro'
+import { SITE } from '../data/site'
 import { t, getLocalizedUrl, type Locale } from '../i18n'
 interface Props {
   locale: Locale
   title?: string
   body?: string
   label?: string
+  showRepresentativePhone?: boolean
 }
 const {
   locale,
   title = t(Astro.props.locale, 'nav.contact'),
   body = t(Astro.props.locale, 'pages.home.contactIntro'),
   label = t(Astro.props.locale, 'pages.home.contactCta'),
+  showRepresentativePhone = false,
 } = Astro.props
+const showPhone = showRepresentativePhone && locale === 'ja'
 ---
 
 <section class="contact-band">
   <a
     href={getLocalizedUrl('/contact/', locale)}
-    class="ac-container contact-band-link"
+    class:list={[
+      'ac-container contact-band-link',
+      { 'contact-band-link--with-phone': showPhone },
+    ]}
     data-ga-event="cta_click"
     data-ga-label={t(locale, 'nav.contact')}
     data-ga-location="service_card"
@@ -35,4 +42,44 @@ const {
       <Icon name="arrow-right" />
     </span>
   </a>
+  {showPhone && (
+    <div class="ac-container contact-band-phone">
+      <a href={'tel:' + SITE.phone.replaceAll('-', '')}>
+        <span>電話で相談（会社代表・国内）</span>
+        <span>{SITE.phone}</span>
+      </a>
+    </div>
+  )}
 </section>
+
+<style>
+  .contact-band-link--with-phone {
+    padding-block-end: 1.5rem;
+  }
+
+  .contact-band-phone {
+    padding-block-end: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  .contact-band-phone a {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    min-height: 44px;
+    max-width: 100%;
+    color: inherit;
+    font-weight: 700;
+  }
+
+  .contact-band-phone a:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+  }
+
+  .contact-band-phone span:last-child {
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+</style>

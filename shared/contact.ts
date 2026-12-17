@@ -1,3 +1,5 @@
+import { representativePhone } from './representative-phone.ts'
+
 type EmailAddress = {
   address: string
   name?: string
@@ -634,6 +636,9 @@ export function buildContactAcknowledgementEmail(
     copy.receivedAtLabel + ': ' + submittedAt,
     '',
     copy.noReply,
+    ...(contact.locale === 'ja'
+      ? ['', '株式会社Acecore 代表電話（国内） ' + representativePhone]
+      : []),
   ].join('\n')
 
   return {
