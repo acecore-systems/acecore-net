@@ -172,6 +172,19 @@ const aboutPageLd = {
           <dt>{t(locale, 'pages.about.legalNameLabel')}</dt>
           <dd>{SITE.legalName}</dd>
         </div>
+        {locale === 'ja' && (
+          <div>
+            <dt>代表電話（国内）</dt>
+            <dd>
+              <a
+                class="ac-link inline-flex min-h-11 items-center whitespace-nowrap"
+                href={'tel:' + SITE.phone.replaceAll('-', '')}
+              >
+                {SITE.phone}
+              </a>
+            </dd>
+          </div>
+        )}
         <div>
           <dt>{t(locale, 'pages.about.establishedLabel')}</dt>
           <dd>{t(locale, 'pages.about.establishedDate')}</dd>
