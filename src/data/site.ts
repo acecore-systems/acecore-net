@@ -1,3 +1,5 @@
+import { representativePhone } from '../../shared/representative-phone'
+
 /**
  * サイト共通設定
  *
@@ -12,7 +14,7 @@ export const SITE = {
   /** サイトの公開 URL（Cloudflare Pages） */
   url: 'https://acecore.net',
   /** 電話番号（国内表記） */
-  phone: '0120-987-370',
+  phone: representativePhone,
   /** 構造化データ用の国番号付き表記（海外からの着信可否を示すものではない） */
   phoneIntl: '+81-120-987-370',
   /** お問い合わせメールアドレス */

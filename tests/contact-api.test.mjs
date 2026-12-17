@@ -38,6 +38,7 @@ test('Systemsのurlencodedフォームは同じlocaleの完了画面へ戻る', 
   assert.equal(emails[1].html, undefined)
   assert.equal(emails[1].subject, 'Спасибо за обращение в Acecore')
   assert.match(emails[1].text, /Мы получили ваше обращение/)
+  assert.doesNotMatch(emails[1].text, /0120-987-370/)
   assert.equal(emails[1].replyTo, 'info@acecore.net')
 })
 
@@ -104,6 +105,10 @@ for (const category of [
     const emails = getEmailPayloads(calls)
     assert.equal(emails.length, 2)
     for (const email of emails) assert.ok(email.text.includes(category))
+    assert.doesNotMatch(emails[0].text, /0120-987-370/)
+    assert.ok(
+      emails[1].text.endsWith('株式会社Acecore 代表電話（国内） 0120-987-370'),
+    )
   })
 }
 
