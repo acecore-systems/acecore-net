@@ -1,6 +1,6 @@
 ---
-title: 'Comunidad y educación en Acecore: cómo participar y empezar a aprender'
-description: 'Conoce la comunidad de Minecraft Aceserver, el apoyo educativo de Acecore Schools y los proyectos públicos. Descubre cómo participar y consultar actividades.'
+title: 'Comunidad y educación de Acecore: cómo participar y empezar a aprender'
+description: 'Descubre Aceserver, el apoyo al aprendizaje de Acecore Schools y los proyectos públicos, con rutas para participar o consultar actividades pasadas.'
 articleId: eaf4e198-62bf-44e4-986d-f9fc7d890d2c
 date: 2026-03-08T00:00
 lastUpdated: '2026-12-20T19:00:00+09:00'
@@ -8,59 +8,59 @@ author: gui
 tags: ['コミュニティ', '教育', 'オープンソース']
 image: /uploads/acecore-generated/blog-schools-online-support.webp
 insightGrid:
-  title: 活動の内容に合わせて、詳しい案内へ
-  description: 最新の案内と活動記録は、それぞれの公式サイトで確認できます。
+  title: Encuentra detalles para cada actividad
+  description: Consulta cada sitio oficial para orientación actual y registros de actividades.
   variant: inline
   items:
     - title: Aceserver
-      description: Minecraftへの参加、ルール、コミュニティの記録。
+      description: Participación en Minecraft, reglas y registros de la comunidad.
       icon: users
       tone: emerald
     - title: Acecore Schools
-      description: 学び方、教育支援、過去の体験活動。
+      description: Formas de aprendizaje, apoyo educativo y talleres anteriores.
       icon: book-open
       tone: amber
     - title: Acecore Systems / GitHub
-      description: 公開プロジェクト、技術解説、開発・運用支援。
+      description: Proyectos públicos, artículos técnicos y apoyo al desarrollo y las operaciones.
       icon: code
       tone: brand
 ---
 
-¿Quieres jugar a Minecraft con otras personas, recibir orientación sobre cómo aprender o explorar proyectos públicos? Acecore presenta cada actividad en un sitio específico. Aquí te mostramos cómo encontrar, según tus intereses, las indicaciones vigentes para participar y los registros de actividades anteriores.
+¿Quieres jugar Minecraft con otras personas, consultar cómo aprender o explorar proyectos públicos? Acecore presenta cada actividad en su sitio especializado. Elige una entrada según tus intereses y encuentra las indicaciones actuales para participar y los registros de actividades anteriores.
 
-## Cómo encontrar información para participar y registros de actividades
+## Elegir entre participar y conocer actividades anteriores
 
-Si quieres participar, consulta primero cómo unirte a Aceserver y qué reglas están vigentes. En el caso de Acecore Schools, comprueba a quién se dirige y cómo hacer una consulta. Si prefieres hacerte una idea de cómo son las actividades, empieza por el diario o por las crónicas de talleres anteriores. Para no confundir la crónica de una actividad pasada con una convocatoria abierta, compara la fecha de publicación con la información más reciente del sitio oficial.
+Para participar, consulta primero las instrucciones y reglas actuales de Aceserver, o los destinatarios y las opciones de consulta de Schools. Para conocer el ambiente, puedes leer el diario o los registros de talleres. Compara sus fechas con la información oficial actual para no confundir un evento pasado con una convocatoria abierta.
 
 ## Aceserver
 
-**Aceserver** es una comunidad de Minecraft gestionada por Acecore. El [portal oficial de Aceserver](https://asv.acecore.net/) reúne toda la información sobre cómo participar, las reglas y las novedades de la comunidad.
+**Aceserver** es una comunidad de Minecraft gestionada por Acecore. La participación, las reglas y las novedades se mantienen en el [portal oficial de Aceserver](https://asv.acecore.net/es/).
 
-Desde la [guía para quienes llegan por primera vez](https://asv.acecore.net/stories/alpha-diary-guide/) puedes elegir una fecha y empezar a leer el diario ilustrado de Alpha.
+Para explorar el diario ilustrado de Alpha por fechas, consulta la [guía para principiantes](https://asv.acecore.net/es/stories/alpha-diary-guide/).
 
-Si quieres conocer las actividades de la comunidad a lo largo del tiempo, consulta la [historia de Aceserver](https://asv.acecore.net/contributors/). Elige un acontecimiento de la cronología que te interese y sigue el enlace del nombre de una de las personas que aparecen allí para ver en qué otras actividades ha participado.
+Si quieres conocer las actividades de la comunidad a lo largo del tiempo, consulta la [historia de Aceserver](https://asv.acecore.net/es/contributors/). Elige un acontecimiento de la cronología que te interese y sigue el enlace del nombre de una de las personas que aparecen allí para ver en qué otras actividades ha participado.
 
 ## Acecore Schools
 
-**Acecore Schools** es la iniciativa educativa que diseña un itinerario de aprendizaje a partir de tus objetivos y tu punto de partida. En el [sitio oficial de Acecore Schools](https://schools.acecore.net/) se explica a quién se dirige, cuáles son las modalidades de aprendizaje, cuánto cuestan y cómo hacer una consulta.
+**Acecore Schools** es el área educativa de Acecore. Los ámbitos de aprendizaje, formatos, precios y consultas se publican en el [sitio oficial de Acecore Schools](https://schools.acecore.net/).
 
-Puedes consultar la [crónica del taller de construcción de robots](https://schools.acecore.net/activities/2023-summer-robot-workshop/), que ya se celebró.
+El taller de robótica realizado anteriormente se conserva como [registro de actividad](https://schools.acecore.net/activities/2023-summer-robot-workshop/).
 
-Si quieres aprender 3D o desarrollar proyectos creativos, encontrarás formación, apoyo técnico durante la producción, revisión de tus trabajos y talleres. Consulta los contenidos y los precios en el [sitio oficial de Schools](https://schools.acecore.net/).
+Schools ofrece formación en 3D y creación, apoyo técnico durante el trabajo, revisión de obras y talleres. Consulta la [web de Schools](https://schools.acecore.net/es/) para ver el alcance y los precios.
 
-En la [beta interactiva de Etore](https://training.schools.acecore.net/) puedes practicar cómo agrupar cantidades de diez en diez mediante un juego en el que entregas paquetes por la ciudad. Es un prototipo dirigido a madres, padres y otras personas adultas, y el material didáctico aún está en revisión.
+En la [beta de Etore](https://training.schools.acecore.net/), madres, padres y otros adultos pueden probar agrupaciones de diez mediante un juego de entregas. El material didáctico sigue en revisión.
 
 ## Código abierto y colaboración
 
-Los proyectos públicos de Acecore Systems se pueden consultar en [GitHub](https://github.com/acecore-systems). El sitio de [Acecore Systems](https://systems.acecore.net/) reúne información sobre el apoyo técnico y artículos especializados.
+Los proyectos públicos de Acecore Systems están disponibles en [GitHub](https://github.com/acecore-systems). Los servicios técnicos y artículos especializados se mantienen en [Acecore Systems](https://systems.acecore.net/es/).
 
-El proyecto público [Codex Task Routing](https://github.com/acecore-systems/codex-task-routing) aborda cómo organizar el reparto y la verificación de tareas en Codex. El [artículo técnico de Systems](https://systems.acecore.net/insights/codex-task-routing-design/) explica cómo se llegó a ese diseño.
+El proyecto público [Codex Task Routing](https://github.com/acecore-systems/codex-task-routing) trata la asignación y verificación del trabajo en Codex. Su diseño se explica en [Systems Insights](https://systems.acecore.net/es/insights/codex-task-routing-design/).
 
-Si te interesa colaborar entre distintas áreas o proponer un proyecto conjunto, ponte en contacto con Acecore a través de su [página de contacto](/contact/).
+Para colaboraciones entre distintas áreas, utilice el [formulario de contacto](/es/contact/).
 
 ## Recursos para jugar y aprender en casa
 
-- [Información oficial sobre Minecraft y sus ediciones](https://www.minecraft.net/ja-jp/about-minecraft): para conocer las características del juego y los dispositivos compatibles.
-- [Recursos de aprendizaje de Scratch Foundation](https://www.scratchfoundation.org/learn): para encontrar actividades creativas que puedes probar en casa y materiales didácticos para familias y docentes.
+- [Información oficial sobre Minecraft y sus ediciones](https://www.minecraft.net/ja-jp/about-minecraft): características del juego y dispositivos compatibles.
+- [Recursos de aprendizaje de Scratch Foundation](https://www.scratchfoundation.org/learn): actividades creativas para casa y materiales para familias y docentes.
 
-Estos recursos son externos. Para conocer los servicios de Acecore y las condiciones de participación, consulta los sitios oficiales indicados arriba.
+Son recursos externos. Consulta los sitios oficiales anteriores para conocer los servicios y las condiciones de participación de Acecore.
