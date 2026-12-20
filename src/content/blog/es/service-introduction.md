@@ -1,28 +1,30 @@
 ---
-title: 'Tres aspectos que preparar antes de contactar con Acecore'
-description: 'Aclare su objetivo, las dificultades actuales y los plazos deseados antes de contactar con Acecore, y encuentre el punto de contacto adecuado.'
+title: 'Tres cosas que conviene tener claras antes de contactar con Acecore'
+description: 'Defina qué quiere lograr, qué dificultades tiene y qué plazos prefiere antes de contactar con Acecore. Descubra a qué equipo dirigirse.'
 articleId: b20b047e-b8b2-4dc8-880d-1e8a62ed9d5f
 date: 2026-03-10T00:00
-lastUpdated: '2026-10-15T08:22:00+09:00'
+lastUpdated: '2026-12-20T19:00:00+09:00'
 author: gui
 image: /uploads/acecore-generated/blog-service-introduction.webp
 tags: ['お知らせ']
 ---
 
-Antes de contactar con Acecore, anote qué desea lograr, qué dificultades tiene actualmente y cuáles son sus plazos deseados. Este artículo explica cómo preparar la conversación.
+Antes de contactar con Acecore, conviene tener claro qué quiere lograr, qué dificultades tiene ahora y en qué plazo le gustaría avanzar. Así le resultará más fácil explicar su situación. En este artículo le contamos cómo preparar su consulta.
 
-## Tres aspectos que aclarar
+## Tres cosas que conviene aclarar antes de la consulta
 
-1. **Su objetivo**: describa brevemente qué quiere cambiar y para quién.
-2. **Las dificultades actuales**: explique su proceso actual y las situaciones concretas que requieren esfuerzo o generan inconvenientes.
-3. **Los plazos deseados**: indique las fechas previstas de inicio o lanzamiento y qué margen de ajuste tiene.
+1. **Qué quiere lograr**: anote brevemente qué quiere cambiar y a quién va dirigida la iniciativa.
+2. **Qué dificultades tiene ahora**: describa cómo trabaja actualmente y señale en qué situaciones el proceso resulta laborioso o incómodo.
+3. **Qué plazos prefiere**: indique cuándo le gustaría empezar o publicar el proyecto y cuánto margen tiene para ajustar las fechas.
 
-Por ejemplo, si quiere crear un sitio web, indique el público, la información que desea publicar y la fecha de lanzamiento deseada. A partir de ese contexto, consulte las especificaciones detalladas y el presupuesto con el equipo especializado.
+Por ejemplo, si quiere crear un sitio web, explique a qué público quiere llegar, qué información desea incluir y cuándo le gustaría publicarlo. Así, el equipo especializado entenderá mejor el contexto de su consulta y podrá revisar con usted los requisitos técnicos y el presupuesto.
 
-## Encontrar el contacto adecuado
+## Cómo encontrar el contacto adecuado
 
-La [página de actividades](/es/services/) reúne los departamentos y servicios actuales y los enlaces para consultar precios. Desde allí puede acceder al equipo especializado. Si su consulta abarca varios ámbitos o no sabe a quién dirigirse, utilice el [formulario de contacto general](/es/contact/).
+En la [página de servicios](/es/services/) encontrará los departamentos y servicios actuales, así como dónde consultar las tarifas. Revise la información y póngase en contacto con el equipo especializado que corresponda. Si su consulta abarca varias áreas o no sabe a quién dirigirse, puede usar el [formulario de contacto general](/es/contact/).
 
-## Un recurso para revisar cuestiones de TI
+Si prefiere hacer su consulta por teléfono, llame al número general que figura en la [página de contacto](/es/contact/). Para que podamos dirigirle al equipo adecuado, explique primero en una frase qué quiere hacer. Por ejemplo: «Quiero que los clientes puedan reservar en mi establecimiento por Internet». Si desea enviar enlaces a sitios web de referencia o detallar varias necesidades, también puede usar el formulario de esa misma página.
 
-Las [directrices de seguridad de la información de IPA para pymes](https://www.ipa.go.jp/security/guide/sme/about.html) pueden ayudarle a revisar cuestiones de TI (en japonés).
+## Un recurso para identificar sus necesidades de TI
+
+Las [directrices de la IPA sobre seguridad de la información para pymes](https://www.ipa.go.jp/security/guide/sme/about.html) son un recurso de referencia para identificar y ordenar sus necesidades de TI.

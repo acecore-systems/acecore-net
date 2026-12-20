@@ -1,30 +1,34 @@
 ---
-title: 'Die Acecore-Website wurde erneuert'
-description: 'Acecore hat seine Unternehmenswebsite erneuert, damit Unternehmensinformationen und Tätigkeitsbereiche leichter zu finden sind. Hier erläutern wir die Änderungen und unsere Nachrichten.'
+title: 'Acecore hat seine offizielle Website neu gestaltet'
+description: 'Auf der neuen Acecore-Website finden Sie leichter Informationen zum Unternehmen und seinen Geschäftsbereichen. Hier erfahren Sie, was sich geändert hat und welche Meldungen wir veröffentlichen.'
 articleId: 9b30277c-64d5-4de5-b79b-3e5767d0d392
 date: 2026-03-12T00:00
-lastUpdated: '2026-11-17T00:00:00+09:00'
+lastUpdated: '2026-12-20T19:00:00+09:00'
 author: gui
 tags: ['お知らせ', 'Webサイト']
 image: '/uploads/acecore-homepage-20261006.webp'
 ---
 
-Wir haben die Acecore-Website als Unternehmenswebsite mit Unternehmensinformationen und Zugängen zu unseren Tätigkeitsbereichen erneuert. Hier stellen wir die Neuordnung und die künftig veröffentlichten Mitteilungen vor.
+Wir haben die offizielle Acecore-Website neu gestaltet. Auf dieser Unternehmenswebsite finden Sie Informationen über Acecore und einen Überblick über unsere Geschäftsbereiche. Hier erfahren Sie, was wir neu geordnet haben und welche Meldungen wir künftig auf dieser Website veröffentlichen.
 
-## Was wir neu geordnet haben
+## Was wir bei der Neugestaltung neu geordnet haben
 
-Wir haben die Zuständigkeit für unternehmensweite Informationen und detaillierte Leistungsbeschreibungen geklärt. Unternehmensinformationen und Einstiege finden Sie hier; Preise, Leistungsumfang und Teilnahmebedingungen auf den Fachseiten.
+Wir haben klarer getrennt, welche Informationen auf die Unternehmenswebsite und welche auf die Websites der einzelnen Geschäftsbereiche gehören. Das Unternehmensprofil und den Überblick über unsere Geschäftsbereiche finden Sie hier. Einzelheiten zu Preisen, Leistungsumfang und Teilnahmebedingungen finden Sie auf den jeweiligen Fachwebsites.
 
-So vermeiden wir wiederholte Erklärungen und erleichtern den Weg zur passenden Information. Aktuelle Abteilungen und Angebote finden Sie auf der [Seite zu unseren Tätigkeitsbereichen](/de/services/).
+So stehen dieselben Erläuterungen seltener an mehreren Stellen, und Sie finden leichter die Informationen, die Sie suchen. Unsere aktuellen Geschäftsbereiche und Angebote finden Sie auf der [Übersichtsseite zu unseren Geschäftsbereichen](/de/services/).
 
-Im Oktober 2026 haben wir die Links zu den Fachseiten aktualisiert. [Systems](https://systems.acecore.net/de/) bietet IT-Unterstützung, [Schools](https://schools.acecore.net/de/) Lernen und Schulung und [Designs](https://designs.acecore.net/de/) Illustration, 3D, Text und Audio. Details und Kontakte stehen auf der jeweiligen Website.
+Im Oktober 2026 haben wir die Verweise auf die Websites der einzelnen Geschäftsbereiche aktualisiert. Auf [Systems](https://systems.acecore.net/) finden Sie Informationen zur IT-Unterstützung, auf [Schools](https://schools.acecore.net/) zu Lern- und Schulungsangeboten und auf [Designs](https://designs.acecore.net/) zur Erstellung von Illustrationen, 3D-Inhalten, Texten und Audioinhalten. Auf jeder dieser Websites finden Sie weitere Details und erfahren, an wen Sie sich bei Fragen wenden können.
 
-## Inhalte der Unternehmensnachrichten
+## Ergänzung vom Dezember 2026
 
-Wir veröffentlichen Änderungen von Unternehmensinformationen, bereichsübergreifende Aktivitäten und wichtige Mitteilungen. Technische Artikel, Bildungsinhalte und ausführliche Community-Berichte erscheinen weiterhin auf den jeweiligen Fachseiten.
+Wir haben die zentrale Telefonnummer auf der [Startseite](/de/), im [Unternehmensprofil](/de/about/) und auf der [Kontaktseite](/de/contact/) veröffentlicht. Wenn Sie sich vor einem Anruf über Acecore informieren möchten, finden Sie die Nummer direkt im Unternehmensprofil. Wenn Sie uns über das Kontaktformular schreiben, steht die zentrale Telefonnummer auch in der Eingangsbestätigung.
 
-Auch Änderungen an der Website wie diese Erneuerung werden in den Unternehmensnachrichten angekündigt.
+## Was wir in den Unternehmensnachrichten veröffentlichen
 
-## Hilfsmittel für die Struktur einer Website
+Hier informieren wir über Änderungen an den Unternehmensinformationen, Aktivitäten über mehrere Geschäftsbereiche hinweg und wichtige Mitteilungen. Technische Erläuterungen, Lerninhalte und ausführliche Berichte über Community-Aktivitäten veröffentlichen wir auf den jeweiligen Fachwebsites.
 
-[Googles SEO-Startleitfaden](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) erläutert die Seitenstruktur und Links zu verwandten Seiten.
+Auch über Änderungen an der Website wie diese Neugestaltung berichten wir in den Unternehmensnachrichten.
+
+## Weiterführende Informationen zur Strukturierung von Websites
+
+Der [SEO-Startleitfaden von Google](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) erläutert, wie sich eine Website strukturieren lässt und wie man auf verwandte Seiten verlinkt.
