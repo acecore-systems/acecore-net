@@ -3,7 +3,7 @@ title: 'Tres aspectos que preparar antes de contactar con Acecore'
 description: 'Aclare su objetivo, las dificultades actuales y los plazos deseados antes de contactar con Acecore, y encuentre el punto de contacto adecuado.'
 articleId: b20b047e-b8b2-4dc8-880d-1e8a62ed9d5f
 date: 2026-03-10T00:00
-lastUpdated: '2026-10-15T08:22:00+09:00'
+lastUpdated: '2026-12-20T19:00:00+09:00'
 author: gui
 image: /uploads/acecore-generated/blog-service-introduction.webp
 tags: ['お知らせ']
@@ -22,6 +22,8 @@ Por ejemplo, si quiere crear un sitio web, indique el público, la información 
 ## Encontrar el contacto adecuado
 
 La [página de actividades](/es/services/) reúne los departamentos y servicios actuales y los enlaces para consultar precios. Desde allí puede acceder al equipo especializado. Si su consulta abarca varios ámbitos o no sabe a quién dirigirse, utilice el [formulario de contacto general](/es/contact/).
+
+Si prefiere hacer su consulta por teléfono, llame al número general que figura en la [página de contacto](/es/contact/). Para que podamos dirigirle al equipo adecuado, explique primero en una frase qué quiere hacer. Por ejemplo: «Quiero que los clientes puedan reservar en mi establecimiento por Internet». Si desea enviar enlaces a sitios web de referencia o detallar varias necesidades, también puede usar el formulario de esa misma página.
 
 ## Un recurso para revisar cuestiones de TI
 

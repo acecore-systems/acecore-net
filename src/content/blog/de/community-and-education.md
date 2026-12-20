@@ -3,7 +3,7 @@ title: 'Acecore Community und Bildung: Mitmachen und Lernen beginnen'
 description: 'Entdecken Sie Aceserver, die Lernunterstützung von Acecore Schools und öffentliche Projekte sowie Wege zur Teilnahme und zu früheren Aktivitäten.'
 articleId: eaf4e198-62bf-44e4-986d-f9fc7d890d2c
 date: 2026-03-08T00:00
-lastUpdated: '2026-11-17T00:00:00+09:00'
+lastUpdated: '2026-12-20T19:00:00+09:00'
 author: gui
 tags: ['コミュニティ', '教育', 'オープンソース']
 image: /uploads/acecore-generated/blog-schools-online-support.webp
@@ -37,6 +37,8 @@ Wenn Sie mitmachen möchten, lesen Sie zuerst die aktuellen Teilnahmehinweise un
 **Aceserver** ist eine von Acecore betriebene Minecraft-Community. Teilnahme, Regeln und aktuelle Meldungen finden Sie im [offiziellen Aceserver-Portal](https://asv.acecore.net/de/).
 
 Alphas Bildertagebuch können Sie mithilfe des [Einstiegsleitfadens](https://asv.acecore.net/de/stories/alpha-diary-guide/) nach Datum erkunden.
+
+Wenn Sie mehr über frühere Aktivitäten erfahren möchten, werfen Sie einen Blick in die [Geschichte von Aceserver](https://asv.acecore.net/de/contributors/). Wählen Sie in der Zeitleiste ein Ereignis aus, das Sie interessiert. Über die dort genannten Namen können Sie nachvollziehen, an welchen anderen Aktivitäten die Beteiligten mitgewirkt haben.
 
 ## Acecore Schools
 

@@ -3,7 +3,7 @@ title: 'Acecore 커뮤니티와 교육 활동: 참여 방법과 배움의 시작
 description: 'Aceserver Minecraft 커뮤니티, Acecore Schools 학습 지원, 공개 프로젝트를 소개하며 참여 안내와 지난 활동 기록의 확인 경로를 구분합니다.'
 articleId: eaf4e198-62bf-44e4-986d-f9fc7d890d2c
 date: 2026-03-08T00:00
-lastUpdated: '2026-11-17T00:00:00+09:00'
+lastUpdated: '2026-12-20T19:00:00+09:00'
 author: gui
 tags: ['コミュニティ', '教育', 'オープンソース']
 image: /uploads/acecore-generated/blog-schools-online-support.webp
@@ -37,6 +37,8 @@ insightGrid:
 **Aceserver**는 Acecore가 운영하는 Minecraft 커뮤니티입니다. 참가 방법, 규칙, 최신 소식은 [Aceserver 공식 포털](https://asv.acecore.net/ko/)에서 확인할 수 있습니다.
 
 알파의 그림일기를 날짜별로 살펴보려면 [처음 방문하는 분을 위한 안내](https://asv.acecore.net/ko/stories/alpha-diary-guide/)를 참고하세요.
+
+지금까지 어떤 활동이 있었는지 궁금하다면 [Aceserver 연혁](https://asv.acecore.net/ko/contributors/)을 살펴보세요. 연표에서 관심 있는 사건을 고른 뒤, 기록에 나오는 사람의 이름을 따라가면 그 사람이 참여한 다른 활동도 살펴볼 수 있습니다.
 
 ## Acecore Schools
 

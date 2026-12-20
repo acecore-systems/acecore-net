@@ -3,7 +3,7 @@ title: 'Сообщество и образование Acecore: как учас�
 description: 'Познакомьтесь с Aceserver, учебной поддержкой Acecore Schools и открытыми проектами; найдите актуальные условия участия и записи прошлых мероприятий.'
 articleId: eaf4e198-62bf-44e4-986d-f9fc7d890d2c
 date: 2026-03-08T00:00
-lastUpdated: '2026-11-17T00:00:00+09:00'
+lastUpdated: '2026-12-20T19:00:00+09:00'
 author: gui
 tags: ['コミュニティ', '教育', 'オープンソース']
 image: /uploads/acecore-generated/blog-schools-online-support.webp
@@ -37,6 +37,8 @@ insightGrid:
 **Aceserver** — Minecraft-сообщество, которым управляет Acecore. Условия участия, правила и свежие новости опубликованы на [официальном портале Aceserver](https://asv.acecore.net/ru/).
 
 Чтобы читать иллюстрированный дневник Альфы по датам, откройте [руководство для новичков](https://asv.acecore.net/ru/stories/alpha-diary-guide/).
+
+Если вам интересно, чем сообщество занималось раньше, загляните в [историю Aceserver](https://asv.acecore.net/ru/contributors/). Выберите интересное событие в хронологии и нажмите на имя одного из упомянутых участников, чтобы узнать, в каких ещё проектах и мероприятиях он участвовал.
 
 ## Acecore Schools
 

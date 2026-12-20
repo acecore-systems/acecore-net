@@ -3,7 +3,7 @@ title: 'Acecore社区与教育活动：参与方式与学习入口'
 description: '介绍Aceserver Minecraft社区、Acecore Schools学习支持及公开项目，分别指引希望参与活动和阅读过往记录的读者。'
 articleId: eaf4e198-62bf-44e4-986d-f9fc7d890d2c
 date: 2026-03-08T00:00
-lastUpdated: '2026-11-17T00:00:00+09:00'
+lastUpdated: '2026-12-20T19:00:00+09:00'
 author: gui
 tags: ['コミュニティ', '教育', 'オープンソース']
 image: /uploads/acecore-generated/blog-schools-online-support.webp
@@ -37,6 +37,8 @@ insightGrid:
 **Aceserver**是由Acecore运营的Minecraft社区。参加方式、规则和最新动态请查看[Aceserver官方门户](https://asv.acecore.net/zh-cn/)。
 
 想按日期阅读阿尔法的绘画日记，请参阅[入门指南](https://asv.acecore.net/zh-cn/stories/alpha-diary-guide/)。
+
+想了解社区以往的活动，请查看 [Aceserver 发展历程](https://asv.acecore.net/zh-cn/contributors/)。您可以在时间轴上选一个感兴趣的事件，再顺着其中出现的人名，了解他们还参与过哪些活动。
 
 ## Acecore Schools
 

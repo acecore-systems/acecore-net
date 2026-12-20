@@ -3,7 +3,7 @@ title: '联系Acecore前值得整理的三件事'
 description: '整理目标、当前困难与期望时间，再找到合适的咨询入口。本文介绍联系Acecore前的准备方法。'
 articleId: b20b047e-b8b2-4dc8-880d-1e8a62ed9d5f
 date: 2026-03-10T00:00
-lastUpdated: '2026-10-15T08:22:00+09:00'
+lastUpdated: '2026-12-20T19:00:00+09:00'
 author: gui
 image: /uploads/acecore-generated/blog-service-introduction.webp
 tags: ['お知らせ']
@@ -22,6 +22,8 @@ tags: ['お知らせ']
 ## 查找咨询入口
 
 当前部门、服务与价格查询入口集中在[业务页面](/zh-cn/services/)。请阅读相关介绍后前往对应的专业咨询渠道。涉及多个领域或不确定咨询对象时，可以使用[通用联系表单](/zh-cn/contact/)。
+
+如果您希望通过电话咨询，请拨打[联系我们页面](/zh-cn/contact/)上公布的总机号码。通话时，可以先用一句话说明您想做什么，例如「我想让顾客在网上预约到店」，这样更容易找到合适的咨询团队。如果您想发送参考网站的链接，或有多项需求需要说明，也可以使用同一页面上的表单。
 
 ## 梳理IT问题的参考资料
 
