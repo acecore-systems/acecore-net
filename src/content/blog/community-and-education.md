@@ -3,7 +3,7 @@ title: 'Acecoreのコミュニティ・教育活動：参加方法と学びの�
 description: 'MinecraftコミュニティのAceserver、学習支援のAcecore Schools、公開プロジェクトの案内。参加したい人と活動記録を読みたい人に、それぞれの確認先を紹介します。'
 articleId: eaf4e198-62bf-44e4-986d-f9fc7d890d2c
 date: 2026-03-08T00:00
-lastUpdated: '2026-11-17T00:00:00+09:00'
+lastUpdated: '2026-12-20T19:00:00+09:00'
 author: gui
 tags: ['コミュニティ', '教育', 'オープンソース']
 image: /uploads/acecore-generated/blog-schools-online-support.webp
@@ -37,6 +37,8 @@ Minecraftで仲間と遊びたい、学び方を相談したい、公開プロ�
 **Aceserver**は、Acecoreが運営するMinecraftコミュニティです。参加方法、ルール、活動の最新情報は[Aceserver公式ポータル](https://asv.acecore.net/)に集約しています。
 
 アルファ君の絵日記は、[はじめての方向けガイド](https://asv.acecore.net/stories/alpha-diary-guide/)から日付を選んで読み進められます。
+
+これまでの活動を知りたい方は、[エースサーバーの沿革](https://asv.acecore.net/contributors/)をご覧ください。年表で気になる出来事を選び、そこに登場する人の名前から、その人がほかにどんな活動に関わってきたかをたどれます。
 
 ## Acecore Schools
 
