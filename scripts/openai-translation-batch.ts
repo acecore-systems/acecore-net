@@ -1,6 +1,5 @@
 import {
   createOpenAiSubmissionStore,
-  excludePendingMetaTranslations,
   submitOpenAiTranslations,
 } from './openai-batch-submission.ts'
 import { getDirectTranslationRoute } from './translation-model-policy.ts'
@@ -8,6 +7,11 @@ import {
   cleanupProcessedMetaResponses,
   createGitHubJournalStore,
   collectMetaGroup,
+  submitMetaTranslations,
+  metaInputHash,
+  metaTranslationRoute,
+  type JournalStore,
+  type MetaJournalGroup,
 } from './meta-translation-background.ts'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -1146,8 +1150,7 @@ function deltaRequest(
     method: 'POST',
     url: BATCH_ENDPOINT,
     body: {
-      model: getDirectTranslationRoute().model,
-      reasoning: { effort: 'medium' },
+      ...metaTranslationRoute(),
       max_output_tokens: 32768,
       instructions:
         'Translate only the supplied Japanese entries to targetLocale. Return JSON translations with the same ids, one per entry, in order. Keep Markdown headings, lists, tables, URLs, link targets, inline code, placeholders, product names, protectedTerms tokens and numbers unchanged. Never include YAML or wrap output in code fences. Keep /description, /meta/defaultDescription, /indexDescription, /pageDescription, /tagListDescription and /archiveListDescription between 50 and 160 Unicode characters. For empty entries return an empty array.',
@@ -1527,14 +1530,35 @@ async function submitBatch(args: ParsedArgs): Promise<void> {
 
   const repo = process.env.GITHUB_REPOSITORY ?? ''
   const token = process.env.GITHUB_TOKEN ?? ''
-  const available = await excludePendingMetaTranslations(
-    inputs,
-    createGitHubJournalStore(repo, token, headSha),
-  )
-  if (available.length !== inputs.length)
-    console.log('Deferred inputs with unprocessed Meta jobs.')
-  if (available.length === 0) return
+  const metaKey = process.env.META_TRANSLATION_API_KEY
+  if (!metaKey) throw new Error('META_TRANSLATION_API_KEY is required')
+  const metaStore = createGitHubJournalStore(repo, token, headSha)
   const store = createOpenAiSubmissionStore(repo, token, headSha)
+  const receipts = Object.values((await store.read()).submissions)
+  if (receipts.some((r) => !r.customIdHashes))
+    throw new Error('legacy_openai_journal_requires_reconciliation')
+  const reserved = new Set(receipts.flatMap((r) => r.customIdHashes!))
+  const meta = await metaStore.read()
+  const existing = new Map(
+    Object.values(meta.groups).flatMap((g) =>
+      g.entries.map((e) => [e.customId, { entry: e, group: g }] as const),
+    ),
+  )
+  const available = inputs.filter((i) => {
+    if (reserved.has(hashSource(i.custom_id))) return false
+    const match = existing.get(i.custom_id)
+    if (!match) return true
+    const { entry, group } = match
+    if (entry.state === 'dispatching')
+      throw new Error('meta_unknown_submission')
+    return (
+      group.delta &&
+      !group.processedAt &&
+      group.entries.some((e) => e.state === 'queued') &&
+      entry.requestKey === metaInputHash(i)
+    )
+  })
+  if (!available.length) return
   const revision = {
     head: runGit(['rev-parse', '--verify', headSha]),
     base: baseSha ? runGit(['rev-parse', '--verify', baseSha]) : 'none',
@@ -1553,20 +1577,14 @@ async function submitBatch(args: ParsedArgs): Promise<void> {
       revision,
     )
   if (local.length === available.length) return
-  const batchId = await submitOpenAiTranslations(
-    available.filter((input) => !local.includes(input)),
-    getDirectTranslationRoute(),
-    store,
-    process.env.OPENAI_TRANSLATION_API_KEY ?? '',
+  const batchId = await submitMetaTranslations(
+    available.filter((i) => !local.includes(i)),
+    metaStore,
+    metaKey,
     fetch,
-    'translation',
-    revision,
+    { delta: revision },
   )
-  if (!batchId) {
-    console.log('All translation inputs already have a reserved submission.')
-    return
-  }
-  console.log(`Submitted OpenAI translation batch ${batchId}.`)
+  console.log('Submitted Meta translation group ' + batchId)
   writeOutput('batch_id', batchId)
 }
 
@@ -1852,7 +1870,7 @@ function makePrBody(
     batchId.startsWith('batch_local_')
       ? '- 既訳と日本語原本から機械的な変更を反映しました。外部翻訳は実行していません。'
       : batchId.startsWith('meta-')
-        ? '- Meta Muse Ember（medium）で最新の日本語sourceを翻訳しました。'
+        ? '- Meta Muse Emberで最新の日本語sourceを翻訳しました。'
         : '- OpenAI Batch の完了結果を反映しました。',
     '- sourceHash が現在の日本語sourceと一致する結果だけを含めています。',
     '',
@@ -2003,6 +2021,119 @@ export async function collectDelta(
       ? await getBatchOutput({ ...batch, output_file_id: batch.error_file_id })
       : []),
   ])
+  return assembleDelta(
+    batch.id,
+    current.filter((input) => {
+      const index = receipt.customIdHashes!.indexOf(hashSource(input.custom_id))
+      if (index < 0) return false // stale, deferred, or already reserved by another submission
+      const { model, reasoning, ...body } = input.body
+      if (
+        hashSource(JSON.stringify({ ...input, body })) !==
+        receipt.requestHashes[index]
+      )
+        throw new Error(
+          'Translation plan changed during collection. Review the baseline before proceeding.',
+        )
+
+      return true
+    }),
+    plans,
+    results,
+    receipt.state === 'local',
+    async (retry) => {
+      // Replaying the parent always resolves the same receipt. Repair batches
+      // are never collected independently or allowed to initiate a second retry.
+      const retryBatch = await submitOpenAiTranslations(
+        retry,
+        getDirectTranslationRoute(),
+        store,
+        requireApiKey(),
+        fetch,
+        'repair',
+      )
+      if (!retryBatch) throw new Error('Repair reservation conflict')
+      const repair = await openAiJson<OpenAiBatch>(
+        '/batches/' + encodeURIComponent(retryBatch),
+      )
+      if (repair.id !== retryBatch) throw new Error('Unexpected repair batch')
+      if (['cancelled', 'failed', 'expired'].includes(repair.status))
+        throw new Error('Repair batch did not complete')
+      if (repair.status !== 'completed') {
+        console.log(
+          'Awaiting one repair batch for ' + retry.length + ' requests.',
+        )
+        return null
+      }
+      return indexResults(await getBatchOutput(repair))
+    },
+  )
+}
+
+export async function collectMetaDelta(
+  group: MetaJournalGroup,
+  outputs: BatchOutputLine[],
+  store: JournalStore,
+  key: string,
+) {
+  const revision = group.delta
+  if (
+    !revision ||
+    !/^[a-f0-9]{40}$/.test(revision.head) ||
+    !/^([a-f0-9]{40}|none)$/.test(revision.base)
+  )
+    throw new Error('Invalid Meta source revision')
+  if (group.entries.some((e) => e.state !== 'submitted'))
+    throw new Error('Meta submission incomplete; review receipts')
+  const plans = new Map<string, DeltaPlan>()
+  const current = planTranslationInputs({
+    headSha: revision.head,
+    baseSha: revision.base === 'none' ? null : revision.base,
+    currentRef: 'HEAD',
+    plans,
+  })
+  const retained = current.filter((input) => {
+    const entry = group.entries.find((e) => e.customId === input.custom_id)
+    if (!entry) return false
+    if (metaInputHash(input) !== entry.requestKey)
+      throw new Error('Meta translation baseline changed')
+    return true
+  })
+  return assembleDelta(
+    group.id,
+    retained,
+    plans,
+    indexResults(outputs),
+    false,
+    async (retry) => {
+      const repairId = await submitMetaTranslations(retry, store, key, fetch, {
+        repairFor: group.id,
+      })
+      const journal = await store.read()
+      const repair = await collectMetaGroup(
+        journal,
+        new Set(),
+        key,
+        fetch,
+        group.id,
+      )
+      if (!repair) return null
+      if (repair.id !== repairId)
+        throw new Error('Unexpected Meta repair group')
+      return indexResults(repair.outputs as BatchOutputLine[])
+    },
+  )
+}
+
+async function assembleDelta(
+  parentId: string,
+  current: BatchInputLine[],
+  plans: Map<string, DeltaPlan>,
+  results: Map<string, BatchOutputLine>,
+  local: boolean,
+  repair: (
+    inputs: BatchInputLine[],
+  ) => Promise<Map<string, BatchOutputLine> | null>,
+) {
   const retry: BatchInputLine[] = []
   const assembled: BatchOutputLine[] = []
   const pending: Array<{
@@ -2013,30 +2144,19 @@ export async function collectDelta(
     retryId: string
   }> = []
   for (const input of current) {
-    const index = receipt.customIdHashes.indexOf(hashSource(input.custom_id))
-    if (index < 0) continue // stale, deferred, or already reserved by another submission
-    const { model, reasoning, ...body } = input.body
-    if (
-      hashSource(JSON.stringify({ ...input, body })) !==
-      receipt.requestHashes[index]
-    )
-      throw new Error(
-        'Translation plan changed during collection. Review the baseline before proceeding.',
-      )
     const id = input.custom_id
     const plan = plans.get(id)
     if (!plan) {
-      const deletion =
-        receipt.state === 'local'
-          ? {
-              custom_id: id,
-              response: {
-                status_code: 200,
-                body: { output_text: '{"delete":true}' },
-              },
-              error: null,
-            }
-          : results.get(id)
+      const deletion = local
+        ? {
+            custom_id: id,
+            response: {
+              status_code: 200,
+              body: { output_text: '{"delete":true}' },
+            },
+            error: null,
+          }
+        : results.get(id)
       if (deletion?.response?.status_code !== 200)
         throw new Error('Missing deletion acknowledgment')
       assembled.push(deletion)
@@ -2058,7 +2178,7 @@ export async function collectDelta(
       )
     acceptDelta(plan, result, values)
     const missing = plan.entries.filter((e) => !values.has(e.id))
-    const retryId = 'retry:' + hashSource(batch.id + ':' + id)
+    const retryId = 'retry:' + hashSource(parentId + ':' + id)
     if (missing.length)
       retry.push({
         ...deltaRequest(decodeMetadata(id), plan, missing),
@@ -2068,32 +2188,10 @@ export async function collectDelta(
   }
   let repairs = new Map<string, BatchOutputLine>()
   if (retry.length) {
-    if (receipt.state === 'local')
-      throw new Error('Local job unexpectedly requires translation')
-    // Replaying the parent always resolves the same receipt. Repair batches
-    // are never collected independently or allowed to initiate a second retry.
-    const retryBatch = await submitOpenAiTranslations(
-      retry,
-      getDirectTranslationRoute(),
-      store,
-      requireApiKey(),
-      fetch,
-      'repair',
-    )
-    if (!retryBatch) throw new Error('Repair reservation conflict')
-    const repair = await openAiJson<OpenAiBatch>(
-      '/batches/' + encodeURIComponent(retryBatch),
-    )
-    if (repair.id !== retryBatch) throw new Error('Unexpected repair batch')
-    if (['cancelled', 'failed', 'expired'].includes(repair.status))
-      throw new Error('Repair batch did not complete')
-    if (repair.status !== 'completed') {
-      console.log(
-        'Awaiting one repair batch for ' + retry.length + ' requests.',
-      )
-      return null
-    }
-    repairs = indexResults(await getBatchOutput(repair))
+    if (local) throw new Error('Local job unexpectedly requires translation')
+    const completed = await repair(retry)
+    if (!completed) return null
+    repairs = completed
   }
   for (const { id, plan, values, missing, retryId } of pending) {
     if (missing.length) acceptDelta(plan, repairs.get(retryId), values, missing)
@@ -2115,6 +2213,7 @@ async function collectBatch(args: ParsedArgs): Promise<void> {
   await closeStaleOpenAiTranslationPullRequests()
   let selected: { id: string; outputs: BatchOutputLine[] } | null = null
   const metaKey = process.env.META_TRANSLATION_API_KEY
+  let metaFailed = false
   if (metaKey) {
     const headSha = runGit(['rev-parse', 'HEAD'])
     const store = createGitHubJournalStore(
@@ -2136,19 +2235,23 @@ async function collectBatch(args: ParsedArgs): Promise<void> {
         args.processedBatchIds,
         metaKey,
       )
-      if (meta)
-        selected = {
-          id: meta.id,
-          outputs: meta.outputs as unknown as BatchOutputLine[],
-        }
+      if (meta) {
+        const group = journal.groups[meta.id]
+        const raw = meta.outputs as BatchOutputLine[]
+        const outputs = group.delta
+          ? await collectMetaDelta(group, raw, store, metaKey)
+          : raw
+        if (outputs) selected = { id: meta.id, outputs }
+      }
     } catch {
+      metaFailed = true
       // Provider/journal unavailability must not prevent the independent legacy Batch drain.
       console.error(
         'Meta translation collection deferred; journal and response IDs are retained.',
       )
     }
   }
-  if (!selected && process.env.OPENAI_TRANSLATION_API_KEY) {
+  if (!selected && (metaKey || process.env.OPENAI_TRANSLATION_API_KEY)) {
     const journal = await createOpenAiSubmissionStore(
       process.env.GITHUB_REPOSITORY ?? '',
       process.env.GITHUB_TOKEN ?? '',
@@ -2206,6 +2309,10 @@ async function collectBatch(args: ParsedArgs): Promise<void> {
     }
   }
   if (!selected) {
+    if (metaFailed)
+      throw new Error(
+        'Meta collection failed. Check response receipts before retrying.',
+      )
     console.log('No unprocessed completed translation jobs found.')
     writeCollectedOutputs({
       processedBatchId: null,

@@ -1,4 +1,4 @@
-name: Submit OpenAI Translation Batches
+name: Submit Meta Translation Responses
 
 on:
   push:
@@ -71,10 +71,10 @@ jobs:
         # updated tracking ref when main advances during the 15-minute wait.
         run: git fetch origin main:refs/remotes/origin/main
 
-      - name: Submit current OpenAI translation requests
+      - name: Submit Meta background translation requests
         if: ${{ inputs.probe_only != true }}
         env:
-          OPENAI_TRANSLATION_API_KEY: ${{ secrets.OPENAI_TRANSLATION_API_KEY }}
+          META_TRANSLATION_API_KEY: ${{ secrets.META_TRANSLATION_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           GITHUB_SHA: ${{ github.sha }}
@@ -82,8 +82,8 @@ jobs:
           INPUT_BASE_SHA: ${{ inputs.base_sha }}
           INPUT_HEAD_SHA: ${{ inputs.head_sha }}
         run: |
-          if [ -z "$OPENAI_TRANSLATION_API_KEY" ]; then
-            echo "::error::OPENAI_TRANSLATION_API_KEY is not configured; no translation job was submitted."
+          if [ -z "$META_TRANSLATION_API_KEY" ]; then
+            echo "::error::META_TRANSLATION_API_KEY is not configured; no translation job was submitted."
             exit 1
           fi
 

@@ -7,11 +7,19 @@ import { test } from 'node:test'
 import {
   acceptDelta,
   collectDelta,
+  collectMetaDelta,
   blogDelta,
   decodeMetadata,
   isCurrentSiteSource,
   planTranslationInputs,
 } from '../scripts/openai-translation-batch.ts'
+import {
+  submitMetaTranslations,
+  collectMetaGroup,
+  finalizeMetaGroup,
+  type MetaJournal,
+  type JournalStore,
+} from '../scripts/meta-translation-background.ts'
 import {
   submitOpenAiTranslations,
   type SubmissionJournal,
@@ -301,6 +309,77 @@ test('通常の日本語PRをmainへ統合すると既訳を読取り、同時�
         sent.map((lines) => lines.length),
         [2, 1],
       )
+      const state: MetaJournal = { version: 1, groups: {} }
+      const metaStore: JournalStore = {
+        async read() {
+          return structuredClone(state)
+        },
+        async mutate(change) {
+          change(state)
+          return structuredClone(state)
+        },
+      }
+      const requests = new Map<
+        string,
+        { metadata: Record<string, string>; model: string }
+      >()
+      globalThis.fetch = async (url, init) => {
+        assert.equal(new URL(String(url)).origin, 'https://api.meta.ai')
+        if (init?.method === 'POST') {
+          const request = JSON.parse(String(init.body))
+          assert.equal(request.model, 'muse-ember-1.1')
+          assert.equal(request.reasoning.effort, 'low')
+          assert.equal(request.background, true)
+          assert.equal(request.store, true)
+          const id = 'resp_' + requests.size
+          requests.set(id, request)
+          return Response.json({ id })
+        }
+        const id = String(url).split('/').at(-1)!
+        const { model, metadata } = requests.get(id)!
+        return Response.json({
+          id,
+          model,
+          metadata,
+          status: id === 'resp_1' ? 'failed' : 'completed',
+          output_text: JSON.stringify({
+            translations: [
+              { id: '/body/0', text: id === 'resp_0' ? 'Kept' : 'Repaired' },
+            ],
+          }),
+        })
+      }
+      const groupId = await submitMetaTranslations(
+        inputs,
+        metaStore,
+        'test',
+        fetch,
+        { delta: { head, base } },
+      )
+      const group = state.groups[groupId]
+      const root = await collectMetaGroup(state, new Set(), 'test')
+      assert.equal(root?.id, groupId)
+      for (let i = 0; i < 2; i++) {
+        const assembled = await collectMetaDelta(
+          group,
+          root!.outputs as Parameters<typeof collectMetaDelta>[1],
+          metaStore,
+          'test',
+        )
+        assert.deepEqual(
+          assembled?.map((line) =>
+            JSON.parse(String(line.response!.body.output_text)).body.trim(),
+          ),
+          ['Kept', 'Repaired'],
+        )
+      }
+      assert.equal(requests.size, 3)
+      assert.equal(
+        await collectMetaGroup(state, new Set([groupId]), 'test'),
+        null,
+      )
+      await finalizeMetaGroup(groupId, metaStore)
+      assert.ok(Object.values(state.groups).every((group) => group.processedAt))
     } finally {
       globalThis.fetch = original
       if (key === undefined) delete process.env.OPENAI_TRANSLATION_API_KEY

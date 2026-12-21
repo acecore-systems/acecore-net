@@ -85,7 +85,7 @@ direct publishには、一般のコード変更に対する保護を維持しな
 
 ### 翻訳workflow
 
-direct commitのsubjectは`cms: create|update|delete|upload ...`形式を維持します。通常PRとCMSの両方が自動翻訳の対象です。日本語ブログのMarkdownと、`src/i18n/source/ja/` の `common.json`・`blog.json`・`legacy-tags.json`・登録済みの `pages/*.json`・`campaigns/*.json` を検知します。画面実装に直書きした文言、新規ページの実装、`translation: false` の記事は別途対応します。`.github/workflows/submit-openai-translation-batch.yml`は日本語sourceの`main`更新を検出し、続けての修正をまとめるため15分待ってから、最新の`main`と一致する変更だけをOpenAI Batchへ投入します。
+direct commitのsubjectは`cms: create|update|delete|upload ...`形式を維持します。通常PRとCMSの両方が自動翻訳の対象です。日本語ブログのMarkdownと、`src/i18n/source/ja/` の `common.json`・`blog.json`・`legacy-tags.json`・登録済みの `pages/*.json`・`campaigns/*.json` を検知します。画面実装に直書きした文言、新規ページの実装、`translation: false` の記事は別途対応します。`.github/workflows/submit-openai-translation-batch.yml`は日本語sourceの`main`更新を検出し、続けての修正をまとめるため15分待ってから、最新の`main`と一致する変更だけをMeta Model APIへ送信します。
 
 専用GitHub App installation tokenによるpushはGitHub Actionsを起動します。`GITHUB_TOKEN`による保存へ置き換えると後続workflowが抑止されるため使用しません。
 
@@ -95,13 +95,15 @@ direct commitのsubjectは`cms: create|update|delete|upload ...`形式を維持�
 
 固定ページは日本語JSONの同一パスで値が変わった項目と訳がない項目を送信します。配列の順番が変わると移動した値も対象になります。削除や日付だけの変更など翻訳対象がない場合は、台帳の `batch_local_` から通常の回収・PR検証を通し、翻訳APIは呼びません。
 
-回収時に提出時のリビジョンと台帳のハッシュを照合します。明示的な失敗行や応答中の欠落・重複・保護値の不一致などを対象に、失敗した項目だけを一度別Batchに送ります。応答が解析不能ならその言語・原稿の変更項目全体が対象です。成功項目は親Batchの出力を再読込し、修復結果と合わせて検証後に反映します。修復Batchは独立してPR化しません。
+新規翻訳は [Meta Responses API](https://dev.meta.ai/docs/api-reference/responses/schemas) で [Muse Ember 1.1](https://dev.meta.ai/docs/muse-ember) を使います。モデルは生成済み設定の `acecore-net.translation.background` を参照し、[推論量](https://dev.meta.ai/docs/reasoning)は `low`、`background` と `store` は有効です。言語・原稿ごとに個別のリクエストを出すため、OpenAI Batchの料金体系や処理時間は適用されません。`META_TRANSLATION_API_KEY` がない場合や受付状況が不明な場合は送信を止めます。OpenAIへの自動切替はありません。
 
-結果行が出力ファイルにもエラーファイルにもなく成否不明な場合、修復後にも不備が残る場合や台帳が一致しない場合は、自動再送や部分公開をせず停止します。出力の保持期間内にActionsの回収ログと台帳、元のBatchと修復BatchのID・出力を照合し、不明な送信を重複実行しないでください。従来のBatchとMetaは従来の回収経路のままです。
+回収時に原稿・既訳と送信時の版、応答ID、モデル、グループID、要求ハッシュを照合します。完了後の欠落・重複・保護値の不一致などは、成功項目を親の応答から保持して失敗項目だけを一度修復します。個別応答の失敗確定や解析不能時はその言語・原稿の変更項目が対象です。すべての検証が通るまで部分公開しません。修復応答は単独でPR化せず、親グループの処理完了時に修復グループも完了とし、処理済みの保存応答を削除します。
 
-翻訳記事は日本語sourceと同じslug・`articleId`を維持します。日本語sourceのslug変更はCMSで旧path削除と新path追加を1 commitで行い、OpenAI Batchの結果を回収する際に全localeの旧path削除・新path追加・`articleId`維持を同じ翻訳PRへ反映します。source hashが現在の日本語sourceと異なる古い結果やPRは取り込みません。
+送信後に受付IDを記録できなかったときは、Actionsの `meta-translation-receipts.jsonl` と `translation/meta-journal` の記録を照合してください。`dispatching` は受付不明です。追加POSTや他社APIへの再送は行わず、確認済みの応答IDを使って復旧します。修復後にも不備がある場合は人手で確認します。既存OpenAI Batchの回収・修復と手動の合成プローブには従来のキーを使います。ワークフローのファイル名と翻訳ブランチ名は既存連携のため維持します。
 
-Batch回収時は変更・追加された翻訳ファイルだけをPrettierで整形してからcommitします。自動マージ対象は専用Translation Botが同一repositoryの`translation/openai/` branchと所定タイトルを使って作成し、1件以上の有効なsource markerを持つ翻訳PRだけです。変更pathも8ロケールの翻訳Markdownと翻訳JSONだけに限定します。`Translation PR Build`の成功とsource hashを再確認し、behindなら検証したHEAD SHAと専用GitHub App tokenを使ってupdate branch APIで`main`を取り込み、後続CIを起動します。追従後にDraftを解除します。検証済みのHEADがGitHubでマージ可能なら、そのSHAを指定してsquash mergeします。必須チェックの完了前はAuto-mergeを予約し、GitHubが `Build and Format` とbranch protectionに従って統合します。`main`更新時にも未完了の翻訳PRを再評価します。repository設定ではAuto-mergeとhead branchの自動削除を有効にしておきます。
+翻訳記事は日本語sourceと同じslug・`articleId`を維持します。日本語sourceのslug変更はCMSで旧path削除と新path追加を1 commitで行い、翻訳結果を回収する際に全localeの旧path削除・新path追加・`articleId`維持を同じ翻訳PRへ反映します。source hashが現在の日本語sourceと異なる古い結果やPRは取り込みません。
+
+翻訳回収時は変更・追加された翻訳ファイルだけをPrettierで整形してからcommitします。自動マージ対象は専用Translation Botが同一repositoryの`translation/openai/` branchと所定タイトルを使って作成し、1件以上の有効なsource markerを持つ翻訳PRだけです。変更pathも8ロケールの翻訳Markdownと翻訳JSONだけに限定します。`Translation PR Build`の成功とsource hashを再確認し、behindなら検証したHEAD SHAと専用GitHub App tokenを使ってupdate branch APIで`main`を取り込み、後続CIを起動します。追従後にDraftを解除します。検証済みのHEADがGitHubでマージ可能なら、そのSHAを指定してsquash mergeします。必須チェックの完了前はAuto-mergeを予約し、GitHubが `Build and Format` とbranch protectionに従って統合します。`main`更新時にも未完了の翻訳PRを再評価します。repository設定ではAuto-mergeとhead branchの自動削除を有効にしておきます。
 
 ## 検証
 

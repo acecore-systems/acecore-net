@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import selection from '../config/ai-models.generated.json' with { type: 'json' }
 
 export interface MetaTranslationInput {
   custom_id: string
@@ -17,6 +18,8 @@ export interface MetaJournalEntry {
   deletedAt?: string
 }
 export interface MetaJournalGroup {
+  delta?: { head: string; base: string }
+  repairFor?: string
   id: string
   createdAt: string
   processedAt?: string
@@ -177,11 +180,22 @@ export function createGitHubJournalStore(
     },
   }
 }
+export function metaTranslationRoute() {
+  const route = selection.features['acecore-net.translation.background']
+  if (
+    selection.schema_version !== 1 ||
+    route?.profile !== 'text.default' ||
+    route.provider !== 'meta' ||
+    route.execution_mode !== 'realtime' ||
+    route.api_model_id !== META_TRANSLATION_MODEL
+  )
+    throw new Error('unsupported_meta_translation_route')
+  return { model: route.api_model_id, reasoning: { effort: 'low' } }
+}
 export function metaBackgroundBody(body: Record<string, unknown>) {
   return {
     ...body,
-    model: META_TRANSLATION_MODEL,
-    reasoning: { effort: 'medium' },
+    ...metaTranslationRoute(),
     background: true,
     store: true,
   }
@@ -214,12 +228,34 @@ export async function submitMetaTranslations(
   store: JournalStore,
   apiKey: string,
   fetchImpl = fetch,
+  job?: Pick<MetaJournalGroup, 'delta' | 'repairFor'>,
 ): Promise<string> {
   if (!apiKey) throw new Error('META_TRANSLATION_API_KEY is required')
+  if (
+    job &&
+    (!inputs.length ||
+      new Set(inputs.map((i) => i.custom_id)).size !== inputs.length)
+  )
+    throw new Error('meta_duplicate_or_empty_input')
   const id = metaGroupId(inputs)
   await store.mutate((journal) => {
+    if (job && !journal.groups[id]) {
+      const reserved = new Set(
+        Object.values(journal.groups).flatMap((g) =>
+          g.entries.map((e) => e.customId),
+        ),
+      )
+      if (inputs.some((i) => reserved.has(i.custom_id)))
+        throw new Error('meta_duplicate_reservation')
+      if (
+        job.repairFor &&
+        Object.values(journal.groups).some((g) => g.repairFor === job.repairFor)
+      )
+        throw new Error('meta_repair_already_reserved')
+    }
     if (!journal.groups[id])
       journal.groups[id] = {
+        ...job,
         id,
         createdAt: new Date().toISOString(),
         entries: inputs.map((input) => ({
@@ -228,6 +264,12 @@ export async function submitMetaTranslations(
           state: 'queued',
         })),
       }
+    if (job && journal.groups[id].repairFor !== job.repairFor)
+      throw new Error('meta_parent_mismatch')
+    if (job && journal.groups[id].entries.some((e) => e.state === 'failed'))
+      throw new Error('meta_rejected_submission')
+    if (journal.groups[id].entries.some((e) => e.state === 'dispatching'))
+      throw new Error('meta_unknown_submission')
   })
   for (let index = 0; index < inputs.length; index++) {
     const request = metaBackgroundBody(inputs[index].body)
@@ -276,6 +318,7 @@ export async function submitMetaTranslations(
     for (let attempt = 0; attempt < 3; attempt++) {
       response = await fetchImpl(`${BASE_URL}/responses`, {
         method: 'POST',
+        redirect: 'error',
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
@@ -365,6 +408,8 @@ export async function submitMetaTranslations(
     })
   }
   const final = await store.read()
+  if (job && final.groups[id].entries.some((entry) => entry.state === 'failed'))
+    throw new Error('meta_rejected_submission')
   if (final.groups[id].entries.some((entry) => entry.state === 'dispatching'))
     throw new Error('meta_unknown_submission')
   if (final.groups[id].entries.some((entry) => entry.state === 'queued'))
@@ -386,6 +431,12 @@ export async function finalizeMetaGroup(
     )
       throw new Error('meta_group_not_finalizable')
     group.processedAt ??= new Date().toISOString()
+    for (const child of Object.values(journal.groups)) {
+      if (child.repairFor !== id) continue
+      if (child.entries.some((e) => e.state !== 'submitted'))
+        throw new Error('meta_repair_not_finalizable')
+      child.processedAt ??= group.processedAt
+    }
   })
 }
 export async function reconcileMetaReceipt(
@@ -524,10 +575,16 @@ export async function collectMetaGroup(
   processed: ReadonlySet<string>,
   apiKey: string,
   fetchImpl = fetch,
+  repairFor?: string,
 ): Promise<{ id: string; outputs: MetaOutput[] } | null> {
   if (!apiKey) throw new Error('META_TRANSLATION_API_KEY is required')
   const groups = Object.values(journal.groups)
-    .filter((group) => !group.processedAt && !processed.has(group.id))
+    .filter(
+      (group) =>
+        group.repairFor === repairFor &&
+        !group.processedAt &&
+        !processed.has(group.id),
+    )
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   for (const group of groups) {
     if (
