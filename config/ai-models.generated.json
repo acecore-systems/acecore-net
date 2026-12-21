@@ -1,8 +1,14 @@
 {
   "schema_version": 1,
-  "policy_revision": "2026-12-09.1",
+  "policy_revision": "2026-12-15.1",
   "features": {
     "acecore-net.contact.generation": {
+      "profile": "text.default",
+      "provider": "meta",
+      "api_model_id": "muse-ember-1.1",
+      "execution_mode": "realtime"
+    },
+    "acecore-net.translation.background": {
       "profile": "text.default",
       "provider": "meta",
       "api_model_id": "muse-ember-1.1",

@@ -339,7 +339,7 @@ test('PRはsource markerを必須とし、sourceHashが異なる場合は古い�
   assert.equal(areOpenAiTranslationMarkersCurrent('markerなし'), false)
 })
 
-test('WorkflowはOpenAI Batchへ投入し旧MetaとBatchを回収しBot PRを作る', async () => {
+test('WorkflowはMeta Responsesへ投入し旧MetaとBatchを回収しBot PRを作る', async () => {
   const submitWorkflow = await readFile(
     '.github/workflows/submit-openai-translation-batch.yml',
     'utf8',
@@ -355,7 +355,11 @@ test('WorkflowはOpenAI Batchへ投入し旧MetaとBatchを回収しBot PRを作
   assert.match(submitWorkflow, /inputs\.probe_only && github\.sha/u)
   assert.match(submitWorkflow, /INPUT_BASE_SHA: \$\{\{ inputs\.base_sha \}\}/u)
   assert.doesNotMatch(submitWorkflow, /args\+=\([^\n]*\$\{\{ inputs\./u)
-  assert.doesNotMatch(submitWorkflow, /META_TRANSLATION_API_KEY/u)
+  assert.match(submitWorkflow, /META_TRANSLATION_API_KEY/u)
+  assert.doesNotMatch(
+    submitWorkflow.split('      - name: Run synthetic')[0],
+    /OPENAI_TRANSLATION_API_KEY/u,
+  )
   assert.match(collectWorkflow, /OPENAI_TRANSLATION_API_KEY/u)
   assert.match(submitWorkflow, /sleep 900/u)
   assert.doesNotMatch(submitWorkflow, /cms_only|cms-only/u)
@@ -407,14 +411,48 @@ const metaInputs = [
   },
 ]
 
-test('Meta background送信はmedium・明示保存で実IDをjournalに記録し重複送信しない', async () => {
+test('差分のキー欠落、受付不明、同一項目の別グループ予約で追加送信しない', async () => {
+  const store = memoryJournal()
+  const job = { delta: { head: 'a'.repeat(40), base: 'b'.repeat(40) } }
+  let calls = 0
+  const lost = async () => {
+    calls++
+    throw new Error('lost')
+  }
+  await assert.rejects(
+    submitMetaTranslations(metaInputs, store, '', lost, job),
+    /META_TRANSLATION_API_KEY/,
+  )
+  assert.equal(calls, 0)
+  await assert.rejects(
+    submitMetaTranslations(metaInputs, store, 'test', lost, job),
+    /lost/,
+  )
+  await assert.rejects(
+    submitMetaTranslations(metaInputs, store, 'test', lost, job),
+    /meta_unknown_submission/,
+  )
+  await assert.rejects(
+    submitMetaTranslations(
+      [...metaInputs, { custom_id: 'another', body: {} }],
+      store,
+      'test',
+      lost,
+      job,
+    ),
+    /meta_duplicate_reservation/,
+  )
+  assert.equal(calls, 1)
+})
+
+test('Meta background送信はlow・明示保存で実IDをjournalに記録し重複送信しない', async () => {
   const store = memoryJournal()
   let posts = 0
   const fetchMock: typeof fetch = async (_url, init) => {
     posts++
     const request = JSON.parse(String(init?.body))
     assert.equal(request.model, 'muse-ember-1.1')
-    assert.deepEqual(request.reasoning, { effort: 'medium' })
+    assert.deepEqual(request.reasoning, { effort: 'low' })
     assert.equal(request.background, true)
     assert.equal(request.store, true)
     assert.equal(request.max_output_tokens, 32768)
