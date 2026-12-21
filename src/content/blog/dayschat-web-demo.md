@@ -6,7 +6,7 @@ date: '2026-11-17T00:00:00+09:00'
 author: 'gui'
 tags: ['お知らせ', '教育']
 image: '/uploads/editorial-20261117/dayschat-web.jpg'
-lastUpdated: "2026-12-21T09:45:00+09:00"
+lastUpdated: '2026-12-21T09:45:00+09:00'
 ---
 
 英語で短く返してみたい、今日の出来事を日記に残したい。[DaysChat Webのデモ](https://dayschat.acecore.net/)では、会話と日記の操作をブラウザーで体験できます。

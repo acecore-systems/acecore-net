@@ -6,7 +6,7 @@ date: '2026-11-17T00:00:00+09:00'
 author: 'gui'
 tags: ['お知らせ', 'コミュニティ']
 image: '/uploads/editorial-20261117/hatt-poster.webp'
-lastUpdated: "2026-12-21T09:45:00+09:00"
+lastUpdated: '2026-12-21T09:45:00+09:00'
 ---
 
 部屋に飾るものを探すなら、まず飾りたい壁の幅を測ってみてください。Acecore Storeから、HattとCherryのグッズをご紹介します。

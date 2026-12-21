@@ -3,7 +3,7 @@ title: 'Acecore公式サイトをリニューアルしました'
 description: '会社情報と事業への入口を探しやすくするため、Acecore公式サイトをリニューアルしました。今回の整理と企業ニュースの掲載方針をお知らせします。'
 articleId: 9b30277c-64d5-4de5-b79b-3e5767d0d392
 date: 2026-03-12T00:00
-lastUpdated: "2026-12-21T09:45:00+09:00"
+lastUpdated: '2026-12-21T09:45:00+09:00'
 author: gui
 tags: ['お知らせ', 'Webサイト']
 image: '/uploads/acecore-homepage-20261006.webp'
