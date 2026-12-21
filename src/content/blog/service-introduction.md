@@ -3,7 +3,7 @@ title: 'Acecoreへの相談前に整理したい3つのこと'
 description: '実現したいこと、現在の困りごと、希望する時期。Acecoreへ相談する前に整理しておくと伝えやすい内容と、相談先の確認方法をご紹介します。'
 articleId: b20b047e-b8b2-4dc8-880d-1e8a62ed9d5f
 date: 2026-03-10T00:00
-lastUpdated: '2026-12-20T19:00:00+09:00'
+lastUpdated: "2026-12-21T09:45:00+09:00"
 author: gui
 image: /uploads/acecore-generated/blog-service-introduction.webp
 tags: ['お知らせ']
@@ -27,4 +27,4 @@ Acecoreへ相談する際は、「実現したいこと」「現在困ってい�
 
 ## ITの課題整理に使える参考資料
 
-[IPAの中小企業の情報セキュリティ対策ガイドライン](https://www.ipa.go.jp/security/guide/sme/about.html)は、ITの課題を整理する際の参考資料です。
+[IPAの中小企業の情報セキュリティ対策ガイドライン](https://www.ipa.go.jp/security/guide/sme/about.html)では、情報セキュリティ対策を検討するための資料を読めます。問い合わせの段階では、顧客名やパスワードを送らず、どの業務で誰が困っているかを伝えてください。
