@@ -9,6 +9,8 @@ const source = await readFile(
   new URL('../public/admin/init.js', import.meta.url),
   'utf8',
 )
+const accessLogoutUrl =
+  'https://acecore.cloudflareaccess.com/cdn-cgi/access/logout'
 
 async function runAdminInit(response) {
   const appended = []
@@ -85,11 +87,27 @@ test('認証診断を固定表示し連携確認とログイン更新を案内�
   const form = appended.find((node) => node.tagName === 'form')
   assert.equal(form.method, 'post')
   assert.equal(form.action, '/admin/api/refresh-session')
+  const logoutGuidance = created.find(
+    (node) =>
+      node.tagName === 'p' &&
+      node.textContent ===
+        '更新しても解決しない場合は、すべてのAcecoreサービスからログアウトしてから、もう一度AcecoreIDでログインしてください。',
+  )
+  const logoutLink = created.find(
+    (node) => node.tagName === 'a' && node.href === accessLogoutUrl,
+  )
+  assert.ok(logoutGuidance)
+  assert.ok(logoutLink)
+  assert.ok(appended.indexOf(logoutGuidance) > appended.indexOf(form))
+  assert.ok(appended.indexOf(logoutLink) > appended.indexOf(logoutGuidance))
+  assert.equal(logoutLink.textContent, 'すべてのAcecoreサービスからログアウト')
+  assert.equal(logoutLink.rel, 'noreferrer')
+  assert.equal(logoutLink.target, undefined)
   assert.deepEqual(cmsCalls, [])
 })
 
 test('identity上流障害は安全な固定表示にしてCookie更新を出さない', async () => {
-  const { appended, cmsCalls } = await runAdminInit(
+  const { appended, created, cmsCalls } = await runAdminInit(
     Response.json(
       { code: 'CMS_AUTH_IDENTITY_UNAVAILABLE', message: 'server detail' },
       { status: 502 },
@@ -102,6 +120,10 @@ test('identity上流障害は安全な固定表示にしてCookie更新を出さ
   )
   assert.equal(
     appended.some((node) => node.tagName === 'form'),
+    false,
+  )
+  assert.equal(
+    created.some((node) => node.href === accessLogoutUrl),
     false,
   )
   assert.deepEqual(cmsCalls, [])
