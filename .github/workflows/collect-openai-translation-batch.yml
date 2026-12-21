@@ -5,6 +5,11 @@ on:
     - cron: '2 * * * *'
     - cron: '17,32,47 * * * *'
   workflow_dispatch:
+    inputs:
+      ember_probe:
+        description: Run eight paid Ember checks on public samples only (no collection or PR)
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -12,6 +17,24 @@ permissions:
   pull-requests: write
 
 jobs:
+  ember-probe:
+    if: github.event_name == 'workflow_dispatch' && inputs.ember_probe && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check eight locales with public samples
+        env:
+          META_TRANSLATION_API_KEY: ${{ secrets.META_TRANSLATION_API_KEY }}
+        run: node scripts/check-ember-locales.mjs
+
   recent-submission:
     if: github.event.schedule == '17,32,47 * * * *'
     runs-on: ubuntu-slim
@@ -51,7 +74,7 @@ jobs:
     # Always collect at :02, on non-scheduled events, and on lookup failure.
     needs: recent-submission
     if: >-
-      ${{ !cancelled() && (needs.recent-submission.result != 'success' ||
+      ${{ !inputs.ember_probe && !cancelled() && (needs.recent-submission.result != 'success' ||
       needs.recent-submission.outputs.idle != 'true') }}
     runs-on: ubuntu-latest
 
