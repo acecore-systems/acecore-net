@@ -1,21 +1,24 @@
 ---
-title: 'Commission illustration, 3D, writing or audio with Acecore Designs'
-description: 'Browse work and service examples on the Acecore Designs site to plan an illustration, 3D, writing or audio brief.'
+title: 'Planning a commission with Acecore Designs: Illustration, 3D, writing, and audio'
+description: 'Browse the Acecore Designs portfolio and services to plan your illustration, 3D, writing, or audio commission.'
 articleId: '57e0f1df-d33f-5a36-a232-8f5c5f33df18'
 date: '2026-11-17T00:00:00+09:00'
 author: 'gui'
 tags: ['お知らせ', 'Webサイト']
 image: '/images/redesign/20261023/designs-1280.webp'
+lastUpdated: '2026-12-21T09:45:00+09:00'
 ---
 
-Whether you need a character design, a 3D model, writing or audio, the Acecore Designs site helps you find the right production service and where to ask about it.
+Need a character design, a 3D model, written content, or audio? The Acecore Designs website helps you find a service that fits your project and see where to send your inquiry.
 
-## Start with a work example
+## Browse the portfolio for projects like yours
 
-In the [portfolio](https://designs.acecore.net/en/works/), you can see work such as Harushiyu, a 3D model created by Hatt, and read about what was made. Use the [service list](https://designs.acecore.net/en/services/) to explore illustration, 3D, and writing or audio.
+In the [portfolio](https://designs.acecore.net/works/), you can get a feel for what was made by looking at examples like the showcase image for Harushiyu, a 3D model created by Hatt. The [service list](https://designs.acecore.net/services/) breaks down specific offerings into three categories: illustration, 3D, and writing and audio.
 
-![Portfolio image of Harushiyu, a 3D model created by Hatt](/uploads/editorial-20261117/designs-harushiyu.jpg)
+![Showcase image of Harushiyu, a 3D model created by Hatt](/uploads/editorial-20261117/designs-harushiyu.jpg)
 
-## What to prepare before asking
+## What to prepare before reaching out
 
-Note where the work will appear, what you need delivered, and your timing. When supplying a reference image, explain which parts match your idea. Check the [Acecore Designs site](https://designs.acecore.net/en/) for current scope and usage terms.
+To make your goals clear when you get in touch, note where and how the work will be used, what you need delivered, and when you'd like it. If you include reference images, point out which details are close to what you have in mind. Check [Acecore Designs](https://designs.acecore.net/) for the latest information on project scope and usage terms.
+
+For example, if you want a character to be the face of your livestream, start by explaining where it will appear on screen and roughly how large it will be. The assets you'll need depend on whether you want to switch between still images with different facial expressions or have the model move with you. If you're still deciding, it's fine to say so.

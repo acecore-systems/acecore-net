@@ -1,26 +1,30 @@
 ---
-title: 'Acecore Pick and Cast: Review images for their intended use'
-description: 'Browse virtual cast images in Acecore Cast and review whether each candidate suits its intended use in Acecore Pick.'
+title: 'Acecore Pick and Cast: See how well each image fits its intended use'
+description: 'Browse images of virtual cast members in Acecore Cast, then use Acecore Pick to see whether each candidate fits where it will appear.'
 articleId: '08b11c74-608b-559d-a462-b09127d26ec5'
 date: '2026-11-17T00:00:00+09:00'
-lastUpdated: '2026-11-18T01:05:06+09:00'
+lastUpdated: '2026-12-21T09:45:00+09:00'
 author: 'gui'
 tags: ['お知らせ', 'Webサイト']
 image: '/images/cast/scenes-v1.2.1/net--about-workshop--8587a8a97f4be7c0e4a7e0525b2d83600cd0b0444cc8e3a4b8a8a9f6e9b7f8f2.webp'
 ---
 
-When choosing a person image for a website, think about what the scene needs to communicate. Acecore Cast shows the images used across our sites. Acecore Pick shows candidate images one at a time with an intended use.
+When choosing an image of a person for a website, consider both how it looks and what it needs to communicate. Acecore Cast lets you compare published images, while Acecore Pick shows you one candidate at a time alongside its intended use.
 
-## Compare images in Cast
+## Compare published images in Cast
 
-Open a cast member in [Acecore Cast](https://cast.acecore.net/) to see published images with different angles and expressions. The people shown are AI-generated illustrations. See the catalogue’s terms and contact details if you need to check permitted uses.
+Select a cast member from the [Acecore Cast](https://cast.acecore.net/) catalog to see published images with different angles and expressions. The images of people are AI-generated. To find out how you can use them, check the catalog’s terms of use and contact information.
 
-For Hatt’s seven published portraits, we adjusted the background colour and framing. Browse the different angles and enlarge portraits to see changes in expression and outline.
+For Hatt’s seven published portraits, we adjusted the background color and cropping. You can compare shots from different angles or zoom in to see differences in facial expressions and contours.
 
-[View Hatt’s portraits](https://cast.acecore.net/#cast/hatt)
+[View Hatt’s published images](https://cast.acecore.net/#cast/hatt)
 
-## Review a candidate in Pick
+## Use Pick to see whether an image fits the context
 
-Read the intended use on the card in [Acecore Pick](https://pick.acecore.net/), then choose left or right to say whether the image fits. You can skip an image. Press and hold a rating button to add a reason. A comment such as “the expression looks natural, but it is hard to see the work” explains what matters for the scene.
+In [Acecore Pick](https://pick.acecore.net/), read the intended use on the card, then choose left or right to indicate whether the image fits. If you’re not sure, you can skip it. Press and hold a rating button to add a reason. Tying your feedback to the intended use makes it easier to explain what works and what doesn’t: “The expression looks natural, but it’s hard to see what the person is doing.”
 
-![The Japanese Pick rating screen with a question about the use case, a candidate image, and buttons to accept, reject, or skip](/uploads/editorial-20261117/pick-evaluation-example.jpg)
+![Pick’s rating screen, showing a question about the intended use, a candidate image, and buttons labeled “Fits the intended use,” “Doesn’t fit the intended use,” and “Skip”](/uploads/editorial-20261117/pick-evaluation-example.jpg)
+
+## When you’re down to two candidates
+
+If you’re placing a headline on the left side of a careers page, for example, put the two images side by side at the same width and overlay the actual headline on each. If the text overlaps the person’s face, will the headline still be readable when you crop the image vertically for mobile? This lets you separate which photo you prefer on its own from which one works better in the layout.

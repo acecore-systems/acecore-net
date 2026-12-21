@@ -1,21 +1,24 @@
 ---
 title: 'Acecore Designs 제작 상담: 일러스트·3D·글·음성'
-description: 'Acecore Designs 사이트의 제작 사례와 서비스를 보며 일러스트·3D·글·음성 의뢰를 준비할 수 있습니다.'
+description: 'Acecore Designs 전용 사이트에서 제작 사례와 서비스 목록을 살펴보고, 일러스트·3D·글·음성 중 어떤 작업을 의뢰할지 정리할 수 있습니다.'
 articleId: '57e0f1df-d33f-5a36-a232-8f5c5f33df18'
 date: '2026-11-17T00:00:00+09:00'
 author: 'gui'
 tags: ['お知らせ', 'Webサイト']
 image: '/images/redesign/20261023/designs-1280.webp'
+lastUpdated: '2026-12-21T09:45:00+09:00'
 ---
 
-캐릭터를 디자인하거나 3D 모델, 글이나 음성을 만들고 싶다면 Acecore Designs 사이트에서 용도에 맞는 제작 서비스와 문의처를 찾을 수 있습니다.
+캐릭터를 디자인하고 싶거나, 3D 모델을 만들고 싶거나, 글이나 음성이 필요할 때 Acecore Designs 전용 사이트에서 용도에 맞는 제작 서비스와 상담 창구를 찾을 수 있습니다.
 
-## 제작 사례에서 시작하기
+## 제작 사례에서 만들고 싶은 것 찾기
 
-[제작 사례](https://designs.acecore.net/ko/works/)에서 Hatt가 만든 3D 모델 Harushiyu 등 작업과 제작 내용을 볼 수 있습니다. [서비스 목록](https://designs.acecore.net/ko/services/)에서는 일러스트, 3D, 글·음성 분야를 살펴볼 수 있습니다.
+[제작 사례](https://designs.acecore.net/works/)에서는 예를 들어 Hatt가 만든 3D 모델 ‘하루시유’의 소개 이미지를 통해 어떤 작업이었는지 확인할 수 있습니다. [서비스 목록](https://designs.acecore.net/services/)에서는 일러스트, 3D, 글·음성의 세 분야에서 구체적인 서비스 항목을 찾아볼 수 있습니다.
 
-![Hatt가 제작한 3D 모델 Harushiyu의 소개 이미지](/uploads/editorial-20261117/designs-harushiyu.jpg)
+![Hatt가 제작한 3D 모델 ‘하루시유’의 소개 이미지](/uploads/editorial-20261117/designs-harushiyu.jpg)
 
-## 상담 전에 준비할 정보
+## 상담 전에 정리해 두면 좋은 정보
 
-사용처와 장면, 필요한 결과물, 희망 일정을 정리하세요. 참고 이미지가 있다면 어떤 부분이 원하는 방향인지 설명해 주세요. 제작 범위와 이용 조건은 [Acecore Designs](https://designs.acecore.net/ko/)의 최신 안내를 확인하세요.
+어디에 게시하고 어떤 상황에서 사용할지, 어떤 결과물이 필요한지, 언제까지 필요한지 정리해 두면 상담할 때 목적을 전달하기 쉽습니다. 참고 이미지가 있다면 어떤 부분이 원하는 방향과 가까운지도 알려 주세요. 제작 범위와 이용 조건은 [Acecore Designs](https://designs.acecore.net/)의 최신 안내를 확인해 주세요.
+
+예를 들어 ‘방송을 대표하는 캐릭터가 필요해요’라고 상담할 때는 먼저 방송 화면의 어디에, 어느 정도 크기로 표시할지 알려 주세요. 표정이 다른 정지 이미지를 번갈아 보여 줄지, 움직임에 맞춰 모델이 움직이게 할지에 따라 필요한 자료가 달라집니다. 아직 고민 중이라면 어느 쪽으로 할지 정하지 않았다고 적어도 괜찮습니다.

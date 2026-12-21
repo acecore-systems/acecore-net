@@ -1,26 +1,30 @@
 ---
-title: 'Acecore Pick 与 Cast：逐张判断图片是否符合用途'
-description: '在 Acecore Cast 中浏览虚拟角色的图片，在 Acecore Pick 中评价候选图片是否适合指定的用途。'
+title: 'Acecore Pick 与 Cast｜逐张看看图片是否符合用途'
+description: '在 Acecore Cast 中浏览并比较虚拟角色的图片，再用 Acecore Pick 逐张评估候选图片是否适合实际发布场景。'
 articleId: '08b11c74-608b-559d-a462-b09127d26ec5'
 date: '2026-11-17T00:00:00+09:00'
-lastUpdated: '2026-11-18T01:05:06+09:00'
+lastUpdated: '2026-12-21T09:45:00+09:00'
 author: 'gui'
 tags: ['お知らせ', 'Webサイト']
 image: '/images/cast/scenes-v1.2.1/net--about-workshop--8587a8a97f4be7c0e4a7e0525b2d83600cd0b0444cc8e3a4b8a8a9f6e9b7f8f2.webp'
 ---
 
-为网站选人物图片时，想一想这个场景需要传达什么。Acecore Cast 展示已采用的图片，Acecore Pick 则逐张展示候选图和预定用途。
+为网站挑选人物图片时，除了看图片本身的效果，还要想一想「这个场景需要传达什么」。在 Acecore Cast 中，你可以对比已展示的图片；在 Acecore Pick 中，你可以逐张查看候选图片及其对应的用途。
 
-## 在 Cast 中比较已展示的图片
+## 在 Cast 中对比展示图片
 
-打开 [Acecore Cast](https://cast.acecore.net/) 中的角色，可以比较不同角度和表情的图片。人物图是 AI 生成的示意图。使用前请查看目录中的条款和咨询方式。
+在 [Acecore Cast](https://cast.acecore.net/) 的列表中打开感兴趣的角色，就能看到不同朝向、不同表情的图片。这些人物图片是 AI 生成的示意图。如果想了解图片的使用范围，请查看目录中的使用条款和联系方式。
 
-例如，Hatt 的 7 张公开肖像调整了背景颜色和裁切位置。浏览不同角度的肖像并放大，可观察表情和轮廓的变化。
+以 Hatt 为例，展示的 7 张肖像都调整了背景颜色和裁剪。你可以对比不同角度的图片，也可以放大查看表情和轮廓的差别。
 
-[查看 Hatt 的肖像](https://cast.acecore.net/#cast/hatt)
+[查看 Hatt 的展示图片](https://cast.acecore.net/#cast/hatt)
 
-## 在 Pick 中评价场景是否合适
+## 在 Pick 中评估图片是否符合场景
 
-在 [Acecore Pick](https://pick.acecore.net/) 阅读卡片上的用途，通过向左或向右操作判断是否合适。也可跳过。长按评价按钮可写下原因，例如「表情自然，但看不清正在做什么」。
+在 [Acecore Pick](https://pick.acecore.net/) 中，先阅读卡片上标注的用途，再通过向左或向右操作，判断图片是否适合该场景。如果难以判断，可以跳过。长按评价按钮还可以补充理由。比如，「表情很自然，但看不清人物在做什么」。结合具体用途说明理由，更容易说清图片之间的差别。
 
-![Pick 日语评价界面显示用途问题、候选图片及符合、不符合和跳过按钮](/uploads/editorial-20261117/pick-evaluation-example.jpg)
+![Pick 的评价界面，显示关于用途的问题、候选图片，以及「符合用途」「不符合用途」「跳过」按钮](/uploads/editorial-20261117/pick-evaluation-example.jpg)
+
+## 当候选图片只剩两张时
+
+例如，如果招聘页面的标题要放在左侧，可以把两张候选图片按相同宽度并排摆放，再叠加实际要用的标题。如果人脸和文字重叠，裁成适合手机屏幕的竖图后，标题还能看清吗？这样就能把「单看图片更喜欢哪张」和「哪张更适合实际版位」分开比较。

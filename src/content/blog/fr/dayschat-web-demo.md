@@ -1,21 +1,26 @@
 ---
-title: 'Démo DaysChat Web : tester la conversation en anglais et le journal'
-description: 'Essayez des échanges types en anglais, puis retrouvez le vocabulaire et le journal dans le même navigateur.'
+title: 'Démo DaysChat Web : essayer la conversation en anglais et le journal dans votre navigateur'
+description: 'Avec la démo DaysChat Web, répondez à des phrases types en anglais et retrouvez votre carnet de vocabulaire et votre journal dans le même navigateur.'
 articleId: '27af6245-ecaa-5b5d-86af-63670eeae04e'
 date: '2026-11-17T00:00:00+09:00'
 author: 'gui'
 tags: ['お知らせ', '教育']
 image: '/uploads/editorial-20261117/dayschat-web.jpg'
+lastUpdated: '2026-12-21T09:45:00+09:00'
 ---
 
-Envie de répondre brièvement en anglais ou de raconter votre journée ? Ouvrez la [démo DaysChat Web](https://dayschat.acecore.net/) pour découvrir la conversation et le journal dans votre navigateur.
+Envie de répondre en quelques mots en anglais ou de raconter votre journée dans un journal ? La [démo DaysChat Web](https://dayschat.acecore.net/) vous permet d’essayer ces deux fonctionnalités dans votre navigateur.
 
-## Répondre à un exemple et relire son journal
+## Répondre à des phrases types et consulter le vocabulaire et le journal
 
-Répondez à un exemple proposé, changez la difficulté et ouvrez le carnet de vocabulaire. Enregistrez une entrée de journal et retrouvez-la dans le même navigateur. Pour essayer, utilisez un texte d’exemple que vous pouvez partager.
+Dans la conversation, essayez de répondre aux phrases types proposées. Changez le niveau de difficulté à l’écran, puis ouvrez le carnet de vocabulaire. Dans le journal, saisissez un texte et enregistrez-le : vous pourrez le rouvrir plus tard dans le même navigateur. Pour un premier essai, choisissez un texte d’exemple que vous pourriez rendre public, afin de vous concentrer sur la prise en main.
 
-[Écran de conversation DaysChat Web au format mobile](/uploads/editorial-20261117/dayschat-web.jpg)
+![Écran de conversation de DaysChat Web affiché à la largeur d’un smartphone](/uploads/editorial-20261117/dayschat-web.jpg)
 
 ## Ce que permet la démo
 
-La démo utilise des exemples fixes et enregistre les données dans le navigateur. Elle ne propose ni réponse d’une IA en direct à du texte libre, ni connexion, ni synchronisation entre appareils.
+La démo utilise des phrases types prédéfinies. Vos données sont enregistrées dans le navigateur utilisé. La démo ne propose ni réponses générées par une IA à vos saisies libres, ni connexion à un compte, ni synchronisation entre appareils.
+
+## Transformer une réponse en phrase de journal
+
+Imaginez, par exemple, qu’on vous demande ce que vous avez fait ce week-end. Répondez « I played tennis. ». Dans votre journal, précisez avec qui vous avez joué : « I played tennis with my sister. ». Enregistrez cette phrase, puis rouvrez-la dans le même navigateur. Ces phrases en anglais servent à vous entraîner : inutile que la même question apparaisse dans la démo.
