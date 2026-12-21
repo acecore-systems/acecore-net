@@ -295,3 +295,7 @@ GitHub への push で自動デプロイされます。
 | `workers/sveltia-cms-auth` | Sveltia CMS GitHub OAuth 用 Cloudflare Worker                   |
 | `public/ads.txt`           | Google AdSense 認証                                             |
 | `public/_headers`          | Cloudflare Pages HTTP ヘッダー（キャッシュ・CSP・セキュリティ） |
+
+## CMS の下書きと予約公開
+
+通常の保存は即時公開です。管理画面の「下書き・公開予約」から、日本時間で公開開始を指定できます。[操作と本番の有効化手順](publication/README.md)を参照してください。

@@ -1,0 +1,125 @@
+body {
+  max-width: 1160px;
+  margin: auto;
+  padding: 2rem 4%;
+  background: #f4f7fc;
+  color: #101636;
+  font:
+    15px/1.65 system-ui,
+    sans-serif;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+section {
+  background: white;
+  border-radius: 16px;
+  padding: 1.4rem;
+  box-shadow: 0 2px 8px #00022b0a;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0.3rem 0 0.8rem;
+}
+h2 {
+  font-size: 1.15rem;
+}
+h3 {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+p {
+  color: #536079;
+}
+a,
+#notice {
+  color: #0656d9;
+}
+#notice {
+  position: sticky;
+  top: 0;
+  background: #eaf1ff;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  z-index: 1;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  border: 1px solid #bbc9dd;
+  border-radius: 8px;
+  padding: 0.55rem 0.8rem;
+  background: white;
+  color: inherit;
+  box-sizing: border-box;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+button:hover {
+  border-color: #0656d9;
+}
+button:disabled {
+  opacity: 0.55;
+}
+label,
+select,
+input,
+textarea {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0 1rem;
+}
+textarea {
+  resize: vertical;
+  font: 14px/1.65 monospace;
+}
+#schedule {
+  background: #0656d9;
+  color: white;
+}
+#delete {
+  color: #a12727;
+}
+#refresh {
+  float: right;
+  padding: 0.1rem 0.5rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+#jobs button {
+  display: block;
+  text-align: left;
+  white-space: pre-line;
+  width: 100%;
+  overflow-wrap: anywhere;
+  margin: 0.75rem 0;
+  font-size: 0.9rem;
+}
+#jobs button[aria-current='true'] {
+  border-color: #0656d9;
+  background: #f2f6ff;
+}
+@media (max-width: 760px) {
+  main {
+    display: block;
+  }
+  section {
+    margin-bottom: 1rem;
+  }
+  #jobs {
+    max-height: 15rem;
+    overflow: auto;
+  }
+}
