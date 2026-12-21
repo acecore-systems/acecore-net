@@ -201,10 +201,10 @@ notice.className = 'cms-publish-notice'
 notice.setAttribute('aria-label', 'CMSの公開方法')
 noticeTitle.textContent = isPreview
   ? 'プレビューでは保存できません'
-  : '保存すると自動で公開されます'
+  : '原稿の保存時に下書き・予約・即時公開を選べます'
 noticeBody.textContent = isPreview
   ? 'コンテンツの編集と公開は本番の /admin/ から行ってください。'
-  : 'サイトへの反映には少し時間がかかります。'
+  : '下書きもGitHubで公開されます。画像の同時保存や削除は予約できません。'
 noticePolicy.textContent =
   '記事・キャンペーンは削除できます。著者・タグ・画像は削除できません。'
 noticeClose.className = 'cms-publish-notice__close'

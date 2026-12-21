@@ -344,7 +344,7 @@ async function validateCmsConfig() {
     fail(scope, 'CMS runtime config must use the deployment origin proxy')
   }
   if (
-    !adminInit.includes('保存すると自動で公開されます') ||
+    !adminInit.includes('原稿の保存時に下書き・予約・即時公開を選べます') ||
     !adminInit.includes("endsWith('.pages.dev')") ||
     !adminInit.includes('プレビューでは保存できません') ||
     !adminInit.includes('著者・タグ・画像は削除できません') ||
