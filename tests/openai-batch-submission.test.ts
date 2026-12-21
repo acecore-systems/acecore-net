@@ -731,3 +731,35 @@ test('原稿識別子を持たない旧台帳は異なる入力を照合せず�
   )
   assert.equal(provider.uploads.length, 1)
 })
+test('機械的な更新は通信せず記録し、修復は専用Batchに一度だけ送る', async () => {
+  const store = memoryStore()
+  const provider = acceptingProvider()
+  const local = await submitOpenAiTranslations(
+    [input('local')],
+    route,
+    store,
+    '',
+    provider.fetchImpl,
+    'local',
+    { head: 'a'.repeat(40), base: 'b'.repeat(40) },
+  )
+  assert.match(local!, /^batch_local_/)
+  assert.equal(provider.uploads.length, 0)
+  for (let i = 0; i < 2; i++)
+    assert.equal(
+      await submitOpenAiTranslations(
+        [input('retry')],
+        route,
+        store,
+        'test-key',
+        provider.fetchImpl,
+        'repair',
+      ),
+      'batch_1',
+    )
+  assert.equal(provider.batches.length, 1)
+  assert.equal(
+    (provider.batches[0].metadata as Record<string, string>).translation_system,
+    'acecore-net-repair-v1',
+  )
+})

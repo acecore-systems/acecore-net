@@ -16,6 +16,7 @@ export interface TranslationInput {
 }
 
 type SubmissionState =
+  | 'local'
   | 'prepared'
   | 'uploading'
   | 'file_ready'
@@ -24,6 +25,7 @@ type SubmissionState =
   | 'failed'
 
 export interface SubmissionReceipt {
+  revision?: { head: string; base: string }
   key: string
   createdAt: string
   state: SubmissionState
@@ -79,6 +81,7 @@ export function validateSubmissionJournal(value: unknown): SubmissionJournal {
       !Number.isFinite(Date.parse(entry.createdAt)) ||
       ![
         'prepared',
+        'local',
         'uploading',
         'file_ready',
         'dispatching',
@@ -104,7 +107,16 @@ export function validateSubmissionJournal(value: unknown): SubmissionJournal {
       (['file_ready', 'dispatching', 'submitted'].includes(entry.state) &&
         !entry.fileId) ||
       (entry.state === 'submitted' && !entry.batchId) ||
-      (entry.state !== 'submitted' && entry.batchId !== undefined) ||
+      (entry.state !== 'submitted' &&
+        entry.state !== 'local' &&
+        entry.batchId !== undefined) ||
+      (entry.state === 'local'
+        ? entry.batchId !== 'batch_local_' + key ||
+          !entry.revision ||
+          !/^[a-f0-9]{40}$/.test(entry.revision.head) ||
+          !/^([a-f0-9]{40}|none)$/.test(entry.revision.base) ||
+          Object.keys(entry.revision).length !== 2
+        : entry.revision !== undefined) ||
       Object.keys(entry).some(
         (field) =>
           ![
@@ -117,6 +129,7 @@ export function validateSubmissionJournal(value: unknown): SubmissionJournal {
             'inputSha256',
             'fileId',
             'batchId',
+            'revision',
           ].includes(field),
       )
     )
@@ -305,9 +318,15 @@ export async function submitOpenAiTranslations(
   store: SubmissionStore,
   apiKey: string,
   fetchImpl = fetch,
-  scope: 'translation' | 'probe' = 'translation',
+  scope: 'translation' | 'probe' | 'repair' | 'local' = 'translation',
+  delta?: { head: string; base: string },
 ): Promise<string | null> {
-  if (scope !== 'translation' && scope !== 'probe')
+  if (
+    scope !== 'translation' &&
+    scope !== 'probe' &&
+    scope !== 'repair' &&
+    !(scope === 'local' && delta)
+  )
     throw new Error('invalid_translation_batch_scope')
   const activeRoute = getDirectTranslationRoute()
   const selectedRoute = validateTranslationRoute(route)
@@ -318,7 +337,8 @@ export async function submitOpenAiTranslations(
     selectedRoute.policyRevision !== activeRoute.policyRevision
   )
     throw new Error('unsupported_new_translation_route')
-  if (!apiKey) throw new Error('OPENAI_TRANSLATION_API_KEY is required')
+  if (!apiKey && scope !== 'local')
+    throw new Error('OPENAI_TRANSLATION_API_KEY is required')
   if (
     inputs.length === 0 ||
     inputs.length > 50_000 ||
@@ -391,7 +411,10 @@ export async function submitOpenAiTranslations(
       throw new Error('translation_batch_too_large')
     current.submissions[key] = {
       key,
-      state: 'prepared',
+      state: scope === 'local' ? 'local' : 'prepared',
+      ...(scope === 'local'
+        ? { batchId: 'batch_local_' + key, revision: delta }
+        : {}),
       createdAt: new Date().toISOString(),
       route: structuredClone(route),
       requestHashes: selected,
@@ -406,7 +429,9 @@ export async function submitOpenAiTranslations(
   const text = encode(entry)
   if (sha(text) !== entry.inputSha256)
     throw new Error('translation_batch_input_mismatch')
-  if (entry.state === 'submitted') return entry.batchId!
+  if (entry.state === 'submitted' || entry.state === 'local')
+    return entry.batchId!
+  if (scope === 'local') throw new Error('invalid_local_reservation')
   // Preserve historical receipts without submitting a different model/effort.
   if (
     entry.route.model !== activeRoute.model ||
@@ -490,7 +515,12 @@ export async function submitOpenAiTranslations(
       completion_window: '24h',
       metadata: {
         translation_system:
-          scope === 'probe' ? 'acecore-net-probe-v1' : 'acecore-net-v1',
+          scope === 'probe'
+            ? 'acecore-net-probe-v1'
+            : scope === 'repair'
+              ? 'acecore-net-repair-v1'
+              : 'acecore-net-v1',
+        ...(delta ? { delta_head: delta.head, delta_base: delta.base } : {}),
         ...(scope === 'probe'
           ? { ai_probe_request_hash: sha(inputs[0].custom_id) }
           : {}),
