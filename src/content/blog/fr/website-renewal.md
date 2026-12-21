@@ -17,7 +17,7 @@ Nous avons clarifié la répartition entre les informations générales sur l’
 
 Cette organisation évite de répéter les mêmes explications à plusieurs endroits et vous aide à trouver les informations dont vous avez besoin. Consultez la [page des activités](/fr/services/) pour découvrir nos pôles et les services qu’ils proposent actuellement.
 
-En octobre 2026, nous avons mis à jour les liens vers les sites spécialisés. Vous y trouverez des informations détaillées et les coordonnées pour nous contacter : [Systems](https://systems.acecore.net/) pour l’assistance informatique, [Schools](https://schools.acecore.net/) pour l’apprentissage et la formation, et [Designs](https://designs.acecore.net/) pour la création d’illustrations, de contenus 3D, de textes et de contenus audio.
+En octobre 2026, nous avons mis à jour les liens vers les sites spécialisés. Vous y trouverez des informations détaillées et les coordonnées pour nous contacter : [Systems](https://systems.acecore.net/fr/) pour l’assistance informatique, [Schools](https://schools.acecore.net/) pour l’apprentissage et la formation, et [Designs](https://designs.acecore.net/) pour la création d’illustrations, de contenus 3D, de textes et de contenus audio.
 
 ## Informations ajoutées en décembre 2026
 

@@ -17,7 +17,7 @@ Hemos reorganizado dónde se publica la información general de la empresa y dó
 
 Así evitamos repetir la misma información en varios sitios y facilitamos que encuentres lo que buscas. Puedes consultar las áreas y los servicios actuales en la [página de actividades](/es/services/).
 
-En octubre de 2026 actualizamos los enlaces a los sitios especializados de cada área. En [Systems](https://systems.acecore.net/) encontrarás asistencia informática; en [Schools](https://schools.acecore.net/), aprendizaje y formación; y en [Designs](https://designs.acecore.net/), servicios de ilustración, producción 3D, redacción y producción de audio. Cada sitio ofrece información detallada y formas de contactar con el equipo correspondiente.
+En octubre de 2026 actualizamos los enlaces a los sitios especializados de cada área. En [Systems](https://systems.acecore.net/es/) encontrarás asistencia informática; en [Schools](https://schools.acecore.net/), aprendizaje y formación; y en [Designs](https://designs.acecore.net/), servicios de ilustración, producción 3D, redacción y producción de audio. Cada sitio ofrece información detallada y formas de contactar con el equipo correspondiente.
 
 ## Información añadida en diciembre de 2026
 

@@ -17,7 +17,7 @@ We separated company-wide information from detailed service information. This si
 
 By cutting down on duplicate content, we’ve made it easier to find the information you need. Visit our [Services page](/en/services/) to see our current divisions and services.
 
-In October 2026, we updated the links to our dedicated business sites. For service details and contact information, visit [Systems](https://systems.acecore.net/) for IT support, [Schools](https://schools.acecore.net/) for learning and training, or [Designs](https://designs.acecore.net/) for illustration, 3D, writing, and audio production.
+In October 2026, we updated the links to our dedicated business sites. For service details and contact information, visit [Systems](https://systems.acecore.net/en/) for IT support, [Schools](https://schools.acecore.net/) for learning and training, or [Designs](https://designs.acecore.net/) for illustration, 3D, writing, and audio production.
 
 ## December 2026 update: Our main phone number
 

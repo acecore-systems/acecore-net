@@ -17,7 +17,7 @@ Acecore 공식 사이트를 회사 정보를 확인하고 각 사업의 안내 �
 
 같은 설명을 여러 곳에 반복해서 싣는 대신 필요한 정보로 바로 이동할 수 있도록 했습니다. 현재 운영 중인 부문과 서비스는 [사업 페이지](/ko/services/)에서 확인할 수 있습니다.
 
-2026년 10월에는 각 사업의 전문 사이트로 연결되는 안내를 업데이트했습니다. IT 지원은 [Systems](https://systems.acecore.net/), 학습과 연수는 [Schools](https://schools.acecore.net/), 일러스트·3D·글·음성 제작은 [Designs](https://designs.acecore.net/)에서 자세한 내용과 문의처를 확인할 수 있습니다.
+2026년 10월에는 각 사업의 전문 사이트로 연결되는 안내를 업데이트했습니다. IT 지원은 [Systems](https://systems.acecore.net/ko/), 학습과 연수는 [Schools](https://schools.acecore.net/), 일러스트·3D·글·음성 제작은 [Designs](https://designs.acecore.net/)에서 자세한 내용과 문의처를 확인할 수 있습니다.
 
 ## 2026년 12월에 추가한 안내
 

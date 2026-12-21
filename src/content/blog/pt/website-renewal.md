@@ -17,7 +17,7 @@ Definimos onde publicar as informações gerais da empresa e os detalhes dos ser
 
 Assim, evitamos repetir as mesmas informações em vários lugares e facilitamos o acesso ao conteúdo que você procura. Consulte as áreas e os serviços atuais na [página de atividades](/pt/services/).
 
-Em outubro de 2026, atualizamos os links para os sites especializados de cada área. Na [Systems](https://systems.acecore.net/), você encontra informações sobre suporte de TI; na [Schools](https://schools.acecore.net/), sobre aprendizagem e treinamento; e na [Designs](https://designs.acecore.net/), sobre produção de ilustrações, conteúdo 3D, textos e áudio. Cada site traz mais detalhes e orienta sobre como entrar em contato.
+Em outubro de 2026, atualizamos os links para os sites especializados de cada área. Na [Systems](https://systems.acecore.net/pt/), você encontra informações sobre suporte de TI; na [Schools](https://schools.acecore.net/), sobre aprendizagem e treinamento; e na [Designs](https://designs.acecore.net/), sobre produção de ilustrações, conteúdo 3D, textos e áudio. Cada site traz mais detalhes e orienta sobre como entrar em contato.
 
 ## Informações acrescentadas em dezembro de 2026
 

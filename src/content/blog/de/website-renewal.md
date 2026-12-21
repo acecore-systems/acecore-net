@@ -17,7 +17,7 @@ Wir haben Unternehmensinformationen und detaillierte Informationen zu den einzel
 
 So wiederholen wir weniger Inhalte, und Sie gelangen leichter zu den Informationen, die Sie suchen. Eine Übersicht über unsere aktuellen Geschäftsbereiche und Angebote finden Sie auf der [Seite zu unseren Geschäftsbereichen](/de/services/).
 
-Im Oktober 2026 haben wir die Verweise auf die Fachwebsites unserer Geschäftsbereiche aktualisiert. Informationen und Anlaufstellen für IT-Unterstützung finden Sie bei [Systems](https://systems.acecore.net/), für Lern- und Schulungsangebote bei [Schools](https://schools.acecore.net/) und für die Produktion von Illustrationen, 3D-Inhalten, Texten und Audio bei [Designs](https://designs.acecore.net/).
+Im Oktober 2026 haben wir die Verweise auf die Fachwebsites unserer Geschäftsbereiche aktualisiert. Informationen und Anlaufstellen für IT-Unterstützung finden Sie bei [Systems](https://systems.acecore.net/de/), für Lern- und Schulungsangebote bei [Schools](https://schools.acecore.net/) und für die Produktion von Illustrationen, 3D-Inhalten, Texten und Audio bei [Designs](https://designs.acecore.net/).
 
 ## Ergänzung vom Dezember 2026
 

@@ -17,7 +17,7 @@ Acecore 官方网站已改版为集中展示公司信息和各项业务入口的
 
 这样既能减少重复说明，也方便您找到所需的信息。有关目前的部门和服务，请查看[业务页面](/zh-cn/services/)。
 
-2026 年 10 月，我们更新了各业务专门网站的入口。IT 支持请访问 [Systems](https://systems.acecore.net/)，学习与培训请访问 [Schools](https://schools.acecore.net/)，插画、3D、文案和音频制作请访问 [Designs](https://designs.acecore.net/)。各网站均提供详细说明和咨询方式。
+2026 年 10 月，我们更新了各业务专门网站的入口。IT 支持请访问 [Systems](https://systems.acecore.net/zh-cn/)，学习与培训请访问 [Schools](https://schools.acecore.net/)，插画、3D、文案和音频制作请访问 [Designs](https://designs.acecore.net/)。各网站均提供详细说明和咨询方式。
 
 ## 2026 年 12 月新增的信息
 
