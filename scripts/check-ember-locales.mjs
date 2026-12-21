@@ -60,8 +60,8 @@ for (const locale of ['en', 'zh-cn', 'ko', 'de', 'es', 'fr', 'pt', 'ru']) {
     model,
     background: true,
     store: true,
-    reasoning: { effort: 'low' },
-    max_output_tokens: 1536,
+    reasoning: { effort: 'max' },
+    max_output_tokens: 8192,
     metadata,
     input,
     instructions:

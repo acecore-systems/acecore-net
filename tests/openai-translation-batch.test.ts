@@ -445,14 +445,14 @@ test('差分のキー欠落、受付不明、同一項目の別グループ予�
   assert.equal(calls, 1)
 })
 
-test('Meta background送信はlow・明示保存で実IDをjournalに記録し重複送信しない', async () => {
+test('Meta background送信はmax・明示保存で実IDをjournalに記録し重複送信しない', async () => {
   const store = memoryJournal()
   let posts = 0
   const fetchMock: typeof fetch = async (_url, init) => {
     posts++
     const request = JSON.parse(String(init?.body))
     assert.equal(request.model, 'muse-ember-1.1')
-    assert.deepEqual(request.reasoning, { effort: 'low' })
+    assert.deepEqual(request.reasoning, { effort: 'max' })
     assert.equal(request.background, true)
     assert.equal(request.store, true)
     assert.equal(request.max_output_tokens, 32768)
@@ -1064,4 +1064,17 @@ test('削除失敗中の同一要求は待機し、削除再試行後のみ新�
   )
   await submitMetaTranslations(other, store, 'key', send)
   assert.equal(posts, 3)
+})
+
+test('切替前のlowとmaxで同じ翻訳依頼の受付記録を引き継ぐ', () => {
+  const input = (effort: string) => ({
+    ...metaInputs[0],
+    body: {
+      ...metaInputs[0].body,
+      model: 'muse-ember-1.1',
+      reasoning: { effort },
+    },
+  })
+  assert.equal(metaGroupId([input('low')]), metaGroupId([input('max')]))
+  assert.equal(metaInputHash(input('low')), metaInputHash(input('max')))
 })

@@ -8,7 +8,7 @@ Metaの受付済み翻訳ジョブの照合・回収と、合成試験・復旧�
 
 ## 目的
 
-main への対象 source 更新後は15分待って最新 source を照合し、新規翻訳を [共通の Batch 設定](../config/ai-models.generated.json) に従って OpenAI に投入する。Meta の合成 probe は Responses API の `muse-ember-1.1` / `medium` を `background: true` と `store: true` で送信する。受付済みの Meta 翻訳は journal に保存されたモデルで照合する。モデル記録を持たない旧 journal は `muse-ember-1.0` として回収する。
+main への対象 source 更新後は15分待って最新 source を照合し、新規翻訳を [共通の翻訳設定](../config/ai-models.generated.json) に従って Meta に投入する。Meta の合成 probe は Responses API の `muse-ember-1.1` / `max` を `background: true` と `store: true` で送信する。受付済みの Meta 翻訳は journal に保存されたモデルで照合する。モデル記録を持たない旧 journal は `muse-ember-1.0` として回収する。
 
 ## 前提
 

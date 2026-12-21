@@ -328,7 +328,7 @@ test('通常の日本語PRをmainへ統合すると既訳を読取り、同時�
         if (init?.method === 'POST') {
           const request = JSON.parse(String(init.body))
           assert.equal(request.model, 'muse-ember-1.1')
-          assert.equal(request.reasoning.effort, 'low')
+          assert.equal(request.reasoning.effort, 'max')
           assert.equal(request.background, true)
           assert.equal(request.store, true)
           const id = 'resp_' + requests.size
