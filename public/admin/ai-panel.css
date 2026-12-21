@@ -409,3 +409,50 @@
     border-radius: 0;
   }
 }
+.publication-link {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 10001;
+  background: white;
+  color: #0656d9;
+  padding: 0.65rem 1rem;
+  border: 1px solid #cad6e8;
+  border-radius: 2rem;
+  font: 600 14px system-ui;
+  box-shadow: 0 3px 12px #00022b14;
+}
+.publication-choice {
+  background: white;
+  color: #101636;
+  max-width: min(90vw, 32rem);
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  font: 15px/1.6 system-ui;
+}
+.publication-choice::backdrop {
+  background: #00022b66;
+}
+.publication-choice label,
+.publication-choice input {
+  display: block;
+}
+.publication-choice button,
+.publication-choice input {
+  font: inherit;
+  background: white;
+  color: #101636;
+  padding: 0.5rem 0.65rem;
+  margin: 0.6rem 0.3rem 0.4rem 0;
+  border: 1px solid #bbc9dd;
+  border-radius: 8px;
+}
+.publication-choice button {
+  cursor: pointer;
+}
+.publication-choice button[value='schedule'] {
+  color: white;
+  background: #0656d9;
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>下書き・公開予約</title>
+    <link rel="stylesheet" href="/admin/publication.css" />
+    <script src="/admin/publication.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a href="/admin/">CMS に戻る</a>
+      <h1>下書き・公開予約</h1>
+      <p id="site"></p>
+      <p>
+        下書き・予約もGitHubで一般公開され、削除後も履歴に残ります。機密情報は入力しないでください。
+      </p>
+    </header>
+    <p role="status" id="notice">読み込み中…</p>
+    <main>
+      <section>
+        <h2>自分の原稿 <button id="refresh">更新</button></h2>
+        <div id="jobs"></div>
+      </section>
+      <section>
+        <h2>原稿を編集</h2>
+        <label>既存のページ・記事<select id="files"></select></label>
+        <div id="create" hidden>
+          <label
+            >新規記事の URL 末尾<input
+              id="slug"
+              placeholder="example-article" /></label
+          ><button id="new">新規作成</button>
+        </div>
+        <form id="editor" hidden>
+          <h3 id="path"></h3>
+          <p>
+            本文とメタデータを一緒に編集します。記事の日付は表示用です。公開予約は下の欄で指定します。
+          </p>
+          <label
+            >原稿<textarea spellcheck="false" id="content" rows="18"></textarea>
+          </label>
+          <label
+            >公開日時（日本時間）<input id="due" type="datetime-local"
+          /></label>
+          <p>
+            指定時刻以降に反映を開始します。予約を取り消すには「下書きに戻す」を選んでください。
+          </p>
+          <div class="actions">
+            <button id="draft">下書き保存</button
+            ><button id="schedule">公開予約</button
+            ><button id="now">今すぐ公開</button
+            ><button id="delete">下書きを削除</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

@@ -170,7 +170,38 @@ async function handleCommitMutation({
     return json({ message: 'CMSで許可されていないGraphQL mutationです。' }, 403)
   }
 
-  const commitInput = parseCmsCommitInput(payload.variables.input)
+  return commitValidatedInput({ auth, token, input: payload.variables.input })
+}
+
+export function validPublication(input: unknown) {
+  const parsed = parseCmsCommitInput(input)
+  if (!parsed) return false
+  validateCmsAdditionContents(parsed.additions)
+  return true
+}
+
+export async function publishText(
+  auth: { user: GitHubEditor },
+  env: CmsEditorEnv,
+  input: unknown,
+) {
+  return commitValidatedInput({
+    auth,
+    token: await getGitHubAppToken(env),
+    input,
+  })
+}
+
+async function commitValidatedInput({
+  auth,
+  token,
+  input,
+}: {
+  auth: { user: GitHubEditor }
+  token: string
+  input: unknown
+}) {
+  const commitInput = parseCmsCommitInput(input)
 
   if (!commitInput) {
     return json(
