@@ -307,7 +307,7 @@ export async function tick(env: Env) {
     try {
       const resp = await fetch(
         'https://' + CMS_PRODUCTION_HOSTNAME + marker + '?t=' + now,
-        { cache: 'no-store', redirect: 'error' },
+        { cache: 'no-store', redirect: 'manual' },
       )
       if (resp.ok) live = (await resp.json<{ commit: string }>()).commit
     } catch {
