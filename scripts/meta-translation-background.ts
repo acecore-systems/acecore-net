@@ -184,13 +184,14 @@ export function metaTranslationRoute() {
   const route = selection.features['acecore-net.translation.background']
   if (
     selection.schema_version !== 1 ||
-    route?.profile !== 'text.default' ||
+    route?.profile !== 'text.background' ||
+    route.reasoning_effort !== 'max' ||
     route.provider !== 'meta' ||
     route.execution_mode !== 'realtime' ||
     route.api_model_id !== META_TRANSLATION_MODEL
   )
     throw new Error('unsupported_meta_translation_route')
-  return { model: route.api_model_id, reasoning: { effort: 'low' } }
+  return { model: route.api_model_id, reasoning: { effort: 'max' } }
 }
 export function metaBackgroundBody(body: Record<string, unknown>) {
   return {
@@ -205,6 +206,17 @@ export function metaRequestHash(customId: string): string {
 }
 function journalInput(input: MetaTranslationInput): MetaTranslationInput {
   // Keep the old hash for existing requests even when the model in the draft changes.
+  // Keep the pre-max site translation key so accepted work is not resubmitted.
+  const reasoning = input.body.reasoning as { effort?: string } | undefined
+  if (
+    input.body.model === META_TRANSLATION_MODEL &&
+    reasoning?.effort === 'max'
+  ) {
+    input = {
+      ...input,
+      body: { ...input.body, reasoning: { ...reasoning, effort: 'low' } },
+    }
+  }
   return Object.hasOwn(input.body, 'model')
     ? { ...input, body: { ...input.body, model: LEGACY_META_MODEL } }
     : input
