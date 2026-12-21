@@ -196,7 +196,25 @@ export async function runOne(env: Env, id: string) {
     job.due > Date.now()
   )
     return
-  const content = await queue.read(job)
+  let content: string
+  try {
+    content = await queue.read(job)
+  } catch (error) {
+    if (
+      !error ||
+      typeof error !== 'object' ||
+      !('status' in error) ||
+      error.status !== 404
+    )
+      throw error
+    return queue.save({
+      ...job,
+      status: 'failed',
+      version: job.version + 1,
+      updated: Date.now(),
+      detail: '予約原稿がGit上にありません。履歴を確認してください。',
+    })
+  }
   if (!(await queue.verified(job, content)))
     return queue.save({
       ...job,

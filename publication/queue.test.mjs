@@ -10,6 +10,7 @@ let sha = 'a'.repeat(40),
 const oid = 'b'.repeat(40)
 const head = () => rev.toString(16).padStart(40, '0')
 const files = new Map([['queue.json', btoa('[]')]])
+let unavailable = false
 const getGitHubAppToken = async () => 'test'
 mock.module('../functions/admin/api/_github-editor.ts', {
   namedExports: {
@@ -29,6 +30,9 @@ mock.module('../functions/admin/api/_github-api.ts', {
       if (path.endsWith('/cms-publication')) return { object: { sha: head() } }
       if (path.includes('/contents/')) {
         const content = files.get(path.split('/contents/')[1].split('?')[0])
+        if (content === undefined) throw Object.assign(Error(), { status: 404 })
+        if (unavailable && path.includes('/drafts/'))
+          throw Object.assign(Error(), { status: 503 })
         return { encoding: 'base64', content, size: atob(content).length }
       }
       assert.equal(path, '/graphql')
@@ -145,6 +149,16 @@ test('Git原稿の署名、日時変更、取消、競合、二重実行、権�
   await save('now')
   assert.equal((await row()).status, 'failed')
   denied = false
+  assert.equal(writes, 0)
+  await save('schedule', future)
+  await expire()
+  unavailable = true
+  await assert.rejects(tick(env))
+  unavailable = false
+  assert.equal((await row()).status, 'scheduled')
+  files.delete(key)
+  await tick(env)
+  assert.equal((await row()).status, 'failed')
   assert.equal(writes, 0)
   await save('schedule', future)
   await expire()
