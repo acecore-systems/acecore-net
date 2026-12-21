@@ -6,6 +6,7 @@ date: '2026-11-17T00:00:00+09:00'
 author: 'gui'
 tags: ['お知らせ', '教育']
 image: '/uploads/editorial-20261117/dayschat-web.jpg'
+lastUpdated: '2026-12-21T09:45:00+09:00'
 ---
 
 英語で短く返してみたい、今日の出来事を日記に残したい。[DaysChat Webのデモ](https://dayschat.acecore.net/)では、会話と日記の操作をブラウザーで体験できます。
@@ -14,8 +15,12 @@ image: '/uploads/editorial-20261117/dayschat-web.jpg'
 
 会話では、用意された固定例文への返答を試せます。画面で難易度を変え、ことばの記録を開いてみましょう。日記では文章を入力して保存し、あとから同じブラウザーで開けます。初めて試すときは、公開しても差し支えない例文を使うと操作に集中できます。
 
-[スマートフォン幅で表示したDaysChat Webの会話画面](/uploads/editorial-20261117/dayschat-web.jpg)
+![スマートフォン幅で表示したDaysChat Webの会話画面](/uploads/editorial-20261117/dayschat-web.jpg)
 
 ## デモで使える範囲
 
 体験版は固定例文を使います。記録はそのブラウザーに保存されます。自由入力に対する実AIの応答、ログイン、端末間の同期は体験版の対象外です。
+
+## 返答を日記の一文に変えてみる
+
+たとえば、週末の過ごし方を聞かれたつもりで「I played tennis.」と返します。日記には「I played tennis with my sister.」と相手を足して保存し、同じブラウザーで開き直してみましょう。英文は練習用の例です。デモに同じ質問が出る必要はありません。
