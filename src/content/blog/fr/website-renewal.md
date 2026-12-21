@@ -1,34 +1,34 @@
 ---
-title: 'Le site Acecore a été renouvelé'
-description: 'Acecore a renouvelé son site pour faciliter l’accès aux informations de l’entreprise et à ses activités. Découvrez les changements et les sujets de nos actualités.'
+title: 'Nous avons refondu le site officiel d’Acecore'
+description: 'Le site officiel d’Acecore a été refondu pour faciliter l’accès aux informations et aux activités de l’entreprise. Découvrez les changements et nos actualités.'
 articleId: 9b30277c-64d5-4de5-b79b-3e5767d0d392
 date: 2026-03-12T00:00
-lastUpdated: '2026-12-20T19:00:00+09:00'
+lastUpdated: '2026-12-21T09:45:00+09:00'
 author: gui
 tags: ['お知らせ', 'Webサイト']
 image: '/uploads/acecore-homepage-20261006.webp'
 ---
 
-Nous avons renouvelé le site Acecore pour réunir les informations de l’entreprise et les accès à ses activités. Voici ce que nous avons réorganisé et les annonces que nous publierons.
+Nous avons refondu le site officiel d’Acecore pour en faire un site institutionnel où vous pouvez consulter les informations sur l’entreprise et accéder à ses différentes activités. Voici ce qui a changé lors de la refonte et les types d’annonces que nous publierons sur ce site.
 
-## Ce qui a changé
+## Ce qui a changé avec la refonte
 
-Nous avons clarifié la place des informations générales et des détails sur les services. Les informations de l’entreprise et les accès aux activités sont réunis ici ; les tarifs, le périmètre des services et les conditions de participation figurent sur les sites spécialisés.
+Nous avons clarifié la répartition entre les informations générales sur l’entreprise et les informations détaillées sur les services de chaque domaine. Ce site présente l’entreprise et donne accès à ses activités. Les tarifs, le périmètre des prestations et les conditions de participation sont précisés sur les sites spécialisés.
 
-Cette organisation réduit les explications répétées et facilite l’accès aux informations recherchées. Consultez la [page des activités](/fr/services/) pour les départements et services actuels.
+Cette organisation évite de répéter les mêmes explications à plusieurs endroits et vous aide à trouver les informations dont vous avez besoin. Consultez la [page des activités](/fr/services/) pour découvrir nos pôles et les services qu’ils proposent actuellement.
 
-En octobre 2026, nous avons actualisé les liens vers les sites spécialisés. Retrouvez l’assistance informatique sur [Systems](https://systems.acecore.net/fr/), les cours et formations sur [Schools](https://schools.acecore.net/fr/), et la production d’illustrations, de 3D, de textes et de contenus audio sur [Designs](https://designs.acecore.net/fr/).
+En octobre 2026, nous avons mis à jour les liens vers les sites spécialisés. Vous y trouverez des informations détaillées et les coordonnées pour nous contacter : [Systems](https://systems.acecore.net/fr/) pour l’assistance informatique, [Schools](https://schools.acecore.net/) pour l’apprentissage et la formation, et [Designs](https://designs.acecore.net/) pour la création d’illustrations, de contenus 3D, de textes et de contenus audio.
 
 ## Informations ajoutées en décembre 2026
 
-Nous avons ajouté le numéro de téléphone principal d’Acecore sur la [page d’accueil](/fr/), la [page de présentation de l’entreprise](/fr/about/) et la [page de contact](/fr/contact/). Si vous souhaitez consulter les informations sur l’entreprise avant d’appeler, vous trouverez le numéro directement sur la page de présentation. Si vous nous contactez par le formulaire, le numéro figurera également dans l’e-mail de confirmation de réception.
+Nous avons ajouté le numéro de téléphone principal d’Acecore sur la [page d’accueil](/fr/), la [page de présentation de l’entreprise](/fr/about/) et la [page de contact](/fr/contact/). Si vous souhaitez vous renseigner sur l’entreprise avant de nous appeler, vous trouverez le numéro directement sur la page de présentation. Si vous nous contactez par le formulaire, le numéro figure aussi dans l’e-mail accusant réception de votre demande.
 
-## Les sujets des actualités de l’entreprise
+## Ce que nous publierons dans les actualités de l’entreprise
 
-Nous publions les mises à jour des informations de l’entreprise, les activités transversales et les annonces importantes. Les articles techniques, les contenus pédagogiques et les comptes rendus détaillés de la communauté restent sur les sites spécialisés correspondants.
+Nous y publierons les mises à jour concernant l’entreprise, les initiatives communes à plusieurs pôles et les annonces importantes. Les articles techniques, les contenus pédagogiques et les comptes rendus détaillés des activités de la communauté seront publiés sur les sites spécialisés correspondants.
 
-Les changements du site, comme ce renouvellement, seront également annoncés dans les actualités.
+Nous annoncerons aussi dans cette rubrique les changements apportés au site, comme cette refonte.
 
-## Une ressource pour organiser un site
+## Une ressource pour mieux organiser les informations d’un site
 
-Le [guide de démarrage SEO de Google](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) explique la structure d’un site et les liens vers des pages connexes.
+Le [guide de démarrage SEO de Google](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) explique comment structurer un site et créer des liens vers des pages connexes.
