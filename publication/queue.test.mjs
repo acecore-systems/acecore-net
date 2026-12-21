@@ -165,8 +165,47 @@ test('Git原稿の署名、日時変更、取消、競合、二重実行、権�
   await Promise.allSettled([runOne(env, id), runOne(env, id)])
   assert.equal(writes, 1)
   assert.equal((await row()).status, 'deploying')
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ commit: oid }))
+  let redirected = true
+  t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    assert.equal(options.redirect, 'manual')
+    if (redirected)
+      return new Response(null, {
+        status: 302,
+        headers: { location: 'https://example.org' },
+      })
+    return Response.json({ commit: oid })
+  })
+  await tick(env)
+  assert.equal((await row()).status, 'deploying')
+  redirected = false
   await tick(env)
   assert.equal((await row()).status, 'published')
   assert.equal((await save('now')).status, 409)
+})
+
+test('時計は転送先に認証情報を送らず、成功応答だけを受け付ける', async (t) => {
+  const { default: clock } = await import('./clock.js')
+  const config = {
+    SITE: 'https://' + CMS_PRODUCTION_HOSTNAME,
+    CMS_TICK_SECRET: 'x'.repeat(40),
+  }
+  let status = 302
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, config.SITE + '/api/cms-tick')
+    assert.equal(options.redirect, 'manual')
+    assert.equal(options.method, 'POST')
+    assert.equal(
+      options.headers.authorization,
+      'Bearer ' + config.CMS_TICK_SECRET,
+    )
+    return status === 302
+      ? new Response(null, {
+          status,
+          headers: { location: 'https://example.org' },
+        })
+      : Response.json({ ok: true })
+  })
+  await assert.rejects(clock.scheduled({}, config), /CMS tick failed: 302/)
+  status = 200
+  await clock.scheduled({}, config)
 })

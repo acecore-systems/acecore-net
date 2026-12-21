@@ -5,7 +5,7 @@ export default {
     const response = await fetch(env.SITE + '/api/cms-tick', {
       method: 'POST',
       headers: { authorization: 'Bearer ' + env.CMS_TICK_SECRET },
-      redirect: 'error',
+      redirect: 'manual',
     })
     if (!response.ok || !(await response.json()).ok)
       throw Error('CMS tick failed: ' + response.status)
