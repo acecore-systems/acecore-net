@@ -58,30 +58,30 @@
   "dependencies": {
     "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/sitemap": "^3.7.8",
     "@fontsource-variable/noto-sans-jp": "5.3.2",
     "@fontsource/noto-sans-jp": "^5.3.2",
-    "astro": "^7.5.0",
+    "astro": "^7.5.2",
     "graphql": "^17.1.0",
     "jose": "^6.3.1",
     "js-yaml": "^5.6.0",
     "rehype-external-links": "^3.0.0",
-    "satori": "^0.64.3",
+    "satori": "^0.67.1",
     "sharp": "^0.35.6",
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261208.1",
-    "@iconify-json/lucide": "^1.2.165",
+    "@cloudflare/workers-types": "^5.20261216.1",
+    "@iconify-json/lucide": "^1.2.168",
     "@tailwindcss/postcss": "4.3.5",
     "@types/js-yaml": "^4.0.9",
     "cheerio": "^1.2.0",
     "pagefind": "^1.6.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
     "tailwindcss": "4.3.5",
-    "typescript": "^7.0.2",
-    "wrangler": "^4.173.0"
+    "typescript": "^7.1.2",
+    "wrangler": "^4.176.0"
   },
   "engines": {
     "node": ">=24.22.1"
