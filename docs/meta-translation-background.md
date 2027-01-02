@@ -22,9 +22,19 @@ GitHub Actionsの `META_TRANSLATION_API_KEY` と `GITHUB_TOKEN` のcontents writ
 
 Metaへの送信にはgroup IDとrequest hashだけをmetadataとして付ける。受理後のjournal書込が失敗してreceipt artifactにIDが残った場合、取得した `meta-translation-receipts.jsonl` を使い `node --experimental-strip-types scripts/reconcile-meta-translation.ts <receipt-file>` で復旧できる。GitHub repository/token/SHA と Meta key は安全な環境変数から与える。このコマンドはMetaにGETし、返却モデルとmetadataをjournalの受付モデル・group・request hashと照合してからIDを記録する。新しいPOSTは送らない。receiptもIDも存在しない `dispatching` は結果不明なので、自動再送せずprovider側と作業記録を確認する。
 
-明示的な429のみ短いbackoffで最大3回まで再試行し、それでも429なら未送信に戻す。ネットワーク障害・5xxやID不明は送信済みの可能性を残す。providerのgroup内失敗分は旧Batchと同様に適用対象から除外し、正常な結果のみsourceHashを確認する。
+明示的な429のみ短いbackoffで最大3回まで再試行し、それでも429なら未送信に戻す。ネットワーク障害・5xxやID不明は送信済みの可能性を残す。
+
+## 一部の翻訳が失敗した場合
+
+ブログは記事ごとに受付を分ける。同じ翻訳ファイルを共有する固定文はまとめて処理する。準備や受付に失敗した場合も別の記事を処理し、失敗した組は Actions で報告する。回収時は原文の版、受付記録、応答の対応を照合し、適用する全言語をファイル書き込み前に検査する。
+
+- 受付が不明なときは再送しない。上記の手順で受理記録を照合する。回収待ちの間に訳文だけを編集した場合も、既存の訳と応答を比較するまで保留する。
+- 差分翻訳で検証に失敗した項目だけを親ごとに1回再依頼する。1回の回収で新しく依頼する再翻訳は1組までとし、受理済みなら保存済みの応答を照会する。再検証にも失敗した親には `manualReview: invalid_after_repair` を残す。次回以降も警告を出し、ほかの記事を先に回収する。
+- 手動確認では、親と再翻訳の受付記録、原文と訳文の差分、警告を照合する。記録を消して再送したり、未確認の応答を処理済みにしたりしない。案内欄の既訳や言語別 URL が維持されていることも確認する。
 
 ## 検証
+
+`npm run test:openai-translation` で、公開済み記事への連続した編集、受付と再翻訳の失敗、別記事の回収を検証する。外部の翻訳 API は呼び出さない。
 
 ### 合成 probe と復旧
 

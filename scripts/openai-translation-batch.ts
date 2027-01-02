@@ -1,4 +1,9 @@
 import {
+  blogGridDelta,
+  getFrontmatterString,
+  renderBlogFields,
+} from './blog-translation-fields.ts'
+import {
   createOpenAiSubmissionStore,
   submitOpenAiTranslations,
 } from './openai-batch-submission.ts'
@@ -9,6 +14,7 @@ import {
   collectMetaGroup,
   submitMetaTranslations,
   metaInputHash,
+  metaGroupId,
   metaTranslationRoute,
   type JournalStore,
   type MetaJournalGroup,
@@ -719,33 +725,8 @@ function splitMarkdownDocument(source: string): BlogDocument {
   }
 }
 
-function getFrontmatterString(frontmatter: string, key: string): string | null {
-  const raw = frontmatter.match(new RegExp(`^${key}:\\s*(.+?)\\s*$`, 'm'))?.[1]
-  if (!raw) return null
-  const trimmed = raw.trim()
-  if (
-    (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
-    (trimmed.startsWith('"') && trimmed.endsWith('"'))
-  ) {
-    return trimmed.slice(1, -1).replaceAll("''", "'")
-  }
-  return trimmed
-}
-
 function isTranslationDisabled(frontmatter: string): boolean {
   return /^translation:\s*false\s*$/m.test(frontmatter)
-}
-
-function updateFrontmatterString(
-  frontmatter: string,
-  key: string,
-  value: string,
-): string {
-  const pattern = new RegExp(`^${key}:\\s*.*$`, 'm')
-  const replacement = `${key}: ${JSON.stringify(value)}`
-  if (pattern.test(frontmatter))
-    return frontmatter.replace(pattern, () => replacement)
-  return `${frontmatter}\n${replacement}`
 }
 
 function getMarkdownExternalUrls(markdown: string): string[] {
@@ -755,6 +736,8 @@ function getMarkdownExternalUrls(markdown: string): string[] {
 function validateMarkdownTranslation(
   source: BlogDocument,
   translated: BlogDocument,
+  locale: string,
+  existing: string | null,
 ): void {
   const sourceFenceCount = (source.body.match(/^```/gm) ?? []).length
   const translatedFenceCount = (translated.body.match(/^```/gm) ?? []).length
@@ -762,10 +745,22 @@ function validateMarkdownTranslation(
     throw new Error('Translated Markdown must preserve fenced code block count')
   }
 
+  const prior = new Set(
+    existing
+      ? getMarkdownExternalUrls(splitMarkdownDocument(existing).body)
+      : [],
+  )
+  const current = new Set(getMarkdownExternalUrls(translated.body))
   for (const url of getMarkdownExternalUrls(source.body)) {
-    if (!translated.body.includes(url)) {
-      throw new Error(`Translated Markdown must preserve ${url}`)
-    }
+    if (current.has(url)) continue
+    // A previously reviewed locale link may be reused verbatim. New or
+    // modified paths, hosts, query strings and other locales are not aliases.
+    const localized = url.replace(
+      /^(https:\/\/(?:asv|systems|schools)\.acecore\.net\/)/u,
+      '$1' + locale + '/',
+    )
+    if (localized === url || !prior.has(localized) || !current.has(localized))
+      throw new Error('Translated Markdown must preserve every source URL')
   }
 }
 
@@ -1003,6 +998,12 @@ export function blogDelta(
       saved.set('/' + key, translated)
     else entries.push({ id: '/' + key, source: value, current: null })
   }
+  const grid = blogGridDelta(
+    next.frontmatter,
+    synced ? old.frontmatter : undefined,
+    synced ? localized.frontmatter : undefined,
+  )
+  entries.push(...grid.entries)
   const before = synced ? blocks(old.body) : []
   const target = synced ? blocks(localized.body) : []
   const parts = blocks(next.body)
@@ -1053,6 +1054,7 @@ export function blogDelta(
         return value
       }
       return {
+        ...grid.fill(read),
         title: read('/title'),
         description: read('/description'),
         body: unchanged
@@ -1347,9 +1349,13 @@ export function planTranslationInputs({
   baseSha,
   headSha,
   currentRef,
+  sourcePaths,
+  customIdHashes,
   plans,
 }: Pick<ParsedArgs, 'baseSha' | 'currentRef'> & {
   headSha: string
+  sourcePaths?: ReadonlySet<string>
+  customIdHashes?: ReadonlySet<string>
   plans?: Map<string, DeltaPlan>
 }): BatchInputLine[] {
   const inputs: BatchInputLine[] = []
@@ -1360,6 +1366,7 @@ export function planTranslationInputs({
     changes.filter((entry) => entry.status !== 'D').map((entry) => entry.path),
   )
   for (const entry of changes) {
+    if (sourcePaths && !sourcePaths.has(entry.path)) continue
     if (!isTranslationSourcePath(entry.path)) continue
     if (isBlogPath(entry.path)) {
       if (entry.status === 'D') {
@@ -1422,6 +1429,19 @@ export function planTranslationInputs({
           !sourceAtCurrentRefMatches(priorPath, current, currentRef)
         )
           continue
+        const metadata: RequestMetadata = {
+          version: 1,
+          kind: 'blog',
+          locale,
+          sourcePath: entry.path,
+          previousPath: entry.status === 'R' ? entry.previousPath : null,
+          sourceHash: hashSource(source),
+        }
+        if (
+          customIdHashes &&
+          !customIdHashes.has(hashSource(encodeMetadata(metadata)))
+        )
+          continue
         const plan = blogDelta(
           source,
           publishedSource(
@@ -1432,17 +1452,7 @@ export function planTranslationInputs({
           ),
           current,
         )
-        const input = deltaRequest(
-          {
-            version: 1,
-            kind: 'blog',
-            locale,
-            sourcePath: entry.path,
-            previousPath: entry.status === 'R' ? entry.previousPath : null,
-            sourceHash: hashSource(source),
-          },
-          plan,
-        )
+        const input = deltaRequest(metadata, plan)
         plans?.set(input.custom_id, plan)
         inputs.push(input)
       }
@@ -1511,22 +1521,49 @@ export function planTranslationInputs({
   return inputs
 }
 
+// Fixed fragments share a file for each locale. Keep them together while
+// isolating each independent article, including any rename and its prior path.
+export function translationSourceGroups(files: string[]): Set<string>[] {
+  const fixed = new Set<string>()
+  const groups: Set<string>[] = []
+  for (const path of new Set(files)) {
+    if (!isTranslationSourcePath(path)) continue
+    if (isBlogPath(path)) groups.push(new Set([path]))
+    else fixed.add(path)
+  }
+  if (fixed.size) groups.push(fixed)
+  return groups
+}
+
+export async function submitSourceGroups(
+  groups: Set<string>[],
+  submit: (paths: Set<string>) => Promise<void>,
+  report: (msg: string) => void = console.error,
+) {
+  let failed = 0
+  for (const paths of groups) {
+    try {
+      await submit(paths)
+    } catch {
+      failed++
+      report(
+        '::error::Translation submission held for source ' +
+          hashSource([...paths].join('\n')).slice(0, 12) +
+          '. Check the baseline and receipts before resuming.',
+      )
+    }
+  }
+  if (failed) throw new Error(failed + ' translation group(s) need review.')
+}
+
 async function submitBatch(args: ParsedArgs): Promise<void> {
   const headSha = resolveHeadSha(args.headSha)
   const baseSha =
     normalizeSha(args.baseSha) ?? normalizeSha(process.env.GITHUB_EVENT_BEFORE)
-  const plans = new Map<string, DeltaPlan>()
-  const inputs = planTranslationInputs({
-    plans,
-    baseSha,
-    headSha,
-    currentRef: args.currentRef,
-  })
-
-  if (inputs.length === 0) {
-    console.log('No current translation inputs to submit.')
-    return
-  }
+  const groups = translationSourceGroups(
+    listChangedEntries(baseSha, headSha).map((e) => e.path),
+  )
+  if (!groups.length) return
 
   const repo = process.env.GITHUB_REPOSITORY ?? ''
   const token = process.env.GITHUB_TOKEN ?? ''
@@ -1544,48 +1581,60 @@ async function submitBatch(args: ParsedArgs): Promise<void> {
       g.entries.map((e) => [e.customId, { entry: e, group: g }] as const),
     ),
   )
-  const available = inputs.filter((i) => {
-    if (reserved.has(hashSource(i.custom_id))) return false
-    const match = existing.get(i.custom_id)
-    if (!match) return true
-    const { entry, group } = match
-    if (entry.state === 'dispatching')
-      throw new Error('meta_unknown_submission')
-    return (
-      group.delta &&
-      !group.processedAt &&
-      group.entries.some((e) => e.state === 'queued') &&
-      entry.requestKey === metaInputHash(i)
+  const ids: string[] = []
+  await submitSourceGroups(groups, async (sourcePaths) => {
+    const plans = new Map<string, DeltaPlan>()
+    const inputs = planTranslationInputs({
+      plans,
+      baseSha,
+      headSha,
+      currentRef: args.currentRef,
+      sourcePaths,
+    })
+    const available = inputs.filter((i) => {
+      if (reserved.has(hashSource(i.custom_id))) return false
+      const match = existing.get(i.custom_id)
+      if (!match) return true
+      const { entry, group } = match
+      if (entry.state === 'dispatching')
+        throw new Error('meta_unknown_submission')
+      return (
+        group.delta &&
+        !group.processedAt &&
+        group.entries.some((e) => e.state === 'queued') &&
+        entry.requestKey === metaInputHash(i)
+      )
+    })
+    if (!available.length) return
+    const revision = {
+      head: runGit(['rev-parse', '--verify', headSha]),
+      base: baseSha ? runGit(['rev-parse', '--verify', baseSha]) : 'none',
+    }
+    const local = available.filter(
+      (input) => !plans.get(input.custom_id)?.entries.length,
     )
-  })
-  if (!available.length) return
-  const revision = {
-    head: runGit(['rev-parse', '--verify', headSha]),
-    base: baseSha ? runGit(['rev-parse', '--verify', baseSha]) : 'none',
-  }
-  const local = available.filter(
-    (input) => !plans.get(input.custom_id)?.entries.length,
-  )
-  if (local.length)
-    await submitOpenAiTranslations(
-      local,
-      getDirectTranslationRoute(),
-      store,
-      '',
+    if (local.length)
+      await submitOpenAiTranslations(
+        local,
+        getDirectTranslationRoute(),
+        store,
+        '',
+        fetch,
+        'local',
+        revision,
+      )
+    if (local.length === available.length) return
+    const batchId = await submitMetaTranslations(
+      available.filter((i) => !local.includes(i)),
+      metaStore,
+      metaKey,
       fetch,
-      'local',
-      revision,
+      { delta: revision },
     )
-  if (local.length === available.length) return
-  const batchId = await submitMetaTranslations(
-    available.filter((i) => !local.includes(i)),
-    metaStore,
-    metaKey,
-    fetch,
-    { delta: revision },
-  )
-  console.log('Submitted Meta translation group ' + batchId)
-  writeOutput('batch_id', batchId)
+    console.log('Submitted Meta translation group ' + batchId)
+    ids.push(batchId)
+  })
+  if (ids.length) writeOutput('batch_id', ids.join(','))
 }
 
 function getResponseText(body: JsonRecord): string {
@@ -1673,31 +1722,51 @@ function writeTranslationFile(filePath: string, content: string): boolean {
   return true
 }
 
-function applyBlogTranslation(
+function prepareBlogTranslation(
   metadata: RequestMetadata,
   response: JsonRecord,
-): boolean {
-  if (!metadata.locale) throw new Error('Blog translation is missing a locale')
+) {
+  if (!metadata.locale || !getTargetLocales().includes(metadata.locale))
+    throw new Error('Invalid blog translation locale')
+  const targetPath = getBlogTargetPath(metadata.locale, metadata.sourcePath)
+  const prior = getBlogTargetPath(
+    metadata.locale,
+    metadata.previousPath ?? metadata.sourcePath,
+  )
+  const existing = existsSync(prior) ? readFileSync(prior, 'utf8') : null
   const source = readFileSync(metadata.sourcePath, 'utf8')
   if (hashSource(source) !== metadata.sourceHash) {
     throw new Error(`Stale source: ${metadata.sourcePath}`)
   }
+  return {
+    targetPath,
+    translatedDocument: renderBlogTranslation(
+      source,
+      response,
+      metadata.locale,
+      existing,
+    ),
+  }
+}
+
+export function renderBlogTranslation(
+  source: string,
+  response: JsonRecord,
+  locale: string,
+  existing: string | null,
+) {
   const sourceDocument = splitMarkdownDocument(source)
   const translated = parseBlogResponse(response)
-  const translatedDocument: BlogDocument = {
-    frontmatter: updateFrontmatterString(
-      updateFrontmatterString(
-        sourceDocument.frontmatter,
-        'title',
-        translated.title,
-      ),
-      'description',
-      translated.description,
-    ),
-    body: translated.body.endsWith('\n')
-      ? translated.body
-      : `${translated.body}\n`,
-  }
+  const frontmatter = renderBlogFields(
+    sourceDocument.frontmatter,
+    translated.title,
+    translated.description,
+    response.gridText,
+  )
+  const body = translated.body.endsWith('\n')
+    ? translated.body
+    : translated.body + '\n'
+  const translatedDocument = { frontmatter, body }
   assertProtectedTokens(
     getFrontmatterString(sourceDocument.frontmatter, 'title') ?? '',
     translated.title,
@@ -1708,9 +1777,24 @@ function applyBlogTranslation(
     translated.description,
     'Blog description',
   )
-  validateMarkdownTranslation(sourceDocument, translatedDocument)
+  validateMarkdownTranslation(
+    sourceDocument,
+    translatedDocument,
+    locale,
+    existing,
+  )
+  return translatedDocument
+}
 
-  const targetPath = getBlogTargetPath(metadata.locale, metadata.sourcePath)
+function applyBlogTranslation(
+  metadata: RequestMetadata,
+  response: JsonRecord,
+): boolean {
+  if (!metadata.locale) throw new Error('Missing translation locale')
+  const { targetPath, translatedDocument } = prepareBlogTranslation(
+    metadata,
+    response,
+  )
   let changed = writeTranslationFile(
     targetPath,
     `---\n${translatedDocument.frontmatter}\n---\n${translatedDocument.body}`,
@@ -1763,10 +1847,10 @@ export function translateSiteFragment(
   return applySiteFragment(translation, fragment, translatedSource)
 }
 
-function applySiteTranslation(
+function prepareSiteTranslation(
   metadata: RequestMetadata,
   response: JsonRecord,
-): boolean {
+) {
   if (!metadata.locale) throw new Error('Site translation is missing a locale')
   const fragment = getSiteFragment(metadata.sourcePath)
   if (hashJson(fragment.source) !== metadata.sourceHash) {
@@ -1778,6 +1862,14 @@ function applySiteTranslation(
     throw new Error(`${translationPath} must contain a JSON object`)
   }
   const next = translateSiteFragment(fragment, translation, response)
+  return { translationPath, next }
+}
+
+function applySiteTranslation(
+  metadata: RequestMetadata,
+  response: JsonRecord,
+): boolean {
+  const { translationPath, next } = prepareSiteTranslation(metadata, response)
   return writeTranslationFile(
     translationPath,
     `${JSON.stringify(next, null, 2)}\n`,
@@ -2013,6 +2105,7 @@ export async function collectDelta(
     headSha: head,
     baseSha: base === 'none' ? null : base,
     currentRef: 'HEAD',
+    customIdHashes: new Set(receipt.customIdHashes),
     plans,
   })
   const results = indexResults([
@@ -2074,6 +2167,7 @@ export async function collectMetaDelta(
   outputs: BatchOutputLine[],
   store: JournalStore,
   key: string,
+  reserveRepair: () => boolean = () => true,
 ) {
   const revision = group.delta
   if (
@@ -2084,11 +2178,22 @@ export async function collectMetaDelta(
     throw new Error('Invalid Meta source revision')
   if (group.entries.some((e) => e.state !== 'submitted'))
     throw new Error('Meta submission incomplete; review receipts')
+  const received = indexResults(outputs)
+  if (
+    received.size !== group.entries.length ||
+    group.entries.some((e) => !received.has(e.customId)) ||
+    new Set(group.entries.map((e) => e.customId)).size !== group.entries.length
+  )
+    throw new Error('Unverified Meta response coverage')
+  const sourcePaths = new Set(
+    group.entries.map((e) => decodeMetadata(e.customId).sourcePath),
+  )
   const plans = new Map<string, DeltaPlan>()
   const current = planTranslationInputs({
     headSha: revision.head,
     baseSha: revision.base === 'none' ? null : revision.base,
     currentRef: 'HEAD',
+    sourcePaths,
     plans,
   })
   const retained = current.filter((input) => {
@@ -2098,17 +2203,51 @@ export async function collectMetaDelta(
       throw new Error('Meta translation baseline changed')
     return true
   })
+  // A changed source supersedes an earlier translation. If only the target
+  // changed, keep the receipts so a reviewer can reconcile the newer edit.
+  for (const entry of group.entries) {
+    if (retained.some((input) => input.custom_id === entry.customId)) continue
+    const metadata = decodeMetadata(entry.customId)
+    if (getCurrentSourceHash(metadata) === metadata.sourceHash)
+      throw new Error('Meta translation target changed')
+  }
   return assembleDelta(
     group.id,
     retained,
     plans,
-    indexResults(outputs),
+    received,
     false,
     async (retry) => {
-      const repairId = await submitMetaTranslations(retry, store, key, fetch, {
-        repairFor: group.id,
-      })
-      const journal = await store.read()
+      const repairId = metaGroupId(retry)
+      let journal = await store.read()
+      if (
+        Object.values(journal.groups).some(
+          (item) => item.repairFor === group.id && item.id !== repairId,
+        )
+      )
+        throw new Error('Meta repair plan changed')
+      const saved = journal.groups[repairId]
+      if (!saved || saved.entries.some((e) => e.state === 'queued')) {
+        if (!reserveRepair()) return null
+        await submitMetaTranslations(retry, store, key, fetch, {
+          repairFor: group.id,
+        })
+        journal = await store.read()
+      }
+      const child = journal.groups[repairId]
+      if (
+        !child ||
+        child.id !== repairId ||
+        child.repairFor !== group.id ||
+        child.entries.length !== retry.length ||
+        child.entries.some(
+          (e, i) =>
+            e.state !== 'submitted' ||
+            e.customId !== retry[i].custom_id ||
+            e.requestKey !== metaInputHash(retry[i]),
+        )
+      )
+        throw new Error('Unexpected Meta repair receipts')
       const repair = await collectMetaGroup(
         journal,
         new Set(),
@@ -2196,7 +2335,9 @@ async function assembleDelta(
   for (const { id, plan, values, missing, retryId } of pending) {
     if (missing.length) acceptDelta(plan, repairs.get(retryId), values, missing)
     if (values.size !== plan.entries.length)
-      throw new Error('Translation repair incomplete. Manual review required.')
+      throw new TranslationReviewRequired(
+        'Translation repair incomplete. Manual review required.',
+      )
     assembled.push({
       custom_id: id,
       error: null,
@@ -2209,11 +2350,99 @@ async function assembleDelta(
   return assembled
 }
 
+class TranslationReviewRequired extends Error {}
+
+function preflightOutputs(outputs: BatchOutputLine[]) {
+  for (const { metadata, response } of selectCurrentTranslationOutputs(
+    outputs,
+  )) {
+    if (metadata.kind === 'blog') prepareBlogTranslation(metadata, response)
+    if (metadata.kind === 'site') prepareSiteTranslation(metadata, response)
+  }
+}
+
+export async function nextMetaResult(
+  store: JournalStore,
+  key: string,
+  processed: ReadonlySet<string>,
+  report: (message: string) => void = console.warn,
+) {
+  const journal = await store.read()
+  const groups = Object.values(journal.groups)
+    .filter((g) => !g.repairFor && !g.processedAt && !processed.has(g.id))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  let failed = 0
+  // One new repair submission per pass. Polling an existing receipt is free
+  // to proceed even while a different article waits for its repair.
+  let requested = false
+  const reserveRepair = () => {
+    if (requested) return false
+    requested = true
+    return true
+  }
+  for (const group of groups) {
+    const label = /^meta-[a-f0-9]{32}$/u.test(group.id)
+      ? group.id.slice(0, 17)
+      : 'unknown'
+    if (group.manualReview) {
+      report(
+        '::warning::Translation ' +
+          label +
+          ' awaits manual review. Receipts retained.',
+      )
+      continue
+    }
+    try {
+      if (journal.groups[group.id] !== group)
+        throw new Error('Meta journal key mismatch')
+      const meta = await collectMetaGroup(
+        { version: 1, groups: { [group.id]: group } },
+        processed,
+        key,
+      )
+      if (!meta) continue
+      const raw = meta.outputs as BatchOutputLine[]
+      const outputs = group.delta
+        ? await collectMetaDelta(group, raw, store, key, reserveRepair)
+        : raw
+      if (!outputs) continue
+      // Preflight every applicable locale before any file is written.
+      preflightOutputs(outputs)
+      return { id: group.id, outputs }
+    } catch (error) {
+      failed++
+      const invalid = error instanceof TranslationReviewRequired
+      if (invalid) {
+        await store.mutate((j) => {
+          const parent = j.groups[group.id]
+          if (
+            !parent ||
+            parent.processedAt ||
+            JSON.stringify(parent.entries) !== JSON.stringify(group.entries)
+          )
+            throw new Error('Meta parent changed')
+          parent.manualReview = 'invalid_after_repair'
+        })
+      }
+      report(
+        '::warning::Translation ' +
+          label +
+          (invalid
+            ? ' failed validation after one repair.'
+            : ' could not be verified.') +
+          ' Retained its receipts and continued with other articles.',
+      )
+    }
+  }
+  if (failed) throw new Error('Meta translation group requires review')
+  return null
+}
+
 async function collectBatch(args: ParsedArgs): Promise<void> {
   await closeStaleOpenAiTranslationPullRequests()
   let selected: { id: string; outputs: BatchOutputLine[] } | null = null
   const metaKey = process.env.META_TRANSLATION_API_KEY
-  let metaFailed = false
+  let deferredFailure = false
   if (metaKey) {
     const headSha = runGit(['rev-parse', 'HEAD'])
     const store = createGitHubJournalStore(
@@ -2229,22 +2458,9 @@ async function collectBatch(args: ParsedArgs): Promise<void> {
       )
     }
     try {
-      const journal = await store.read()
-      const meta = await collectMetaGroup(
-        journal,
-        args.processedBatchIds,
-        metaKey,
-      )
-      if (meta) {
-        const group = journal.groups[meta.id]
-        const raw = meta.outputs as BatchOutputLine[]
-        const outputs = group.delta
-          ? await collectMetaDelta(group, raw, store, metaKey)
-          : raw
-        if (outputs) selected = { id: meta.id, outputs }
-      }
+      selected = await nextMetaResult(store, metaKey, args.processedBatchIds)
     } catch {
-      metaFailed = true
+      deferredFailure = true
       // Provider/journal unavailability must not prevent the independent legacy Batch drain.
       console.error(
         'Meta translation collection deferred; journal and response IDs are retained.',
@@ -2257,28 +2473,40 @@ async function collectBatch(args: ParsedArgs): Promise<void> {
       process.env.GITHUB_TOKEN ?? '',
       runGit(['rev-parse', 'HEAD']),
     ).read()
-    const local = Object.values(journal.submissions).find(
+    const pendingLocal = Object.values(journal.submissions).filter(
       (r) =>
         r.state === 'local' &&
         !args.processedBatchIds.has(r.batchId!) &&
         Date.now() - Date.parse(r.createdAt) <
           BATCH_OUTPUT_RETENTION_SECONDS * 1000,
     )
-    if (local) {
-      const id = local.batchId!
-      const outputs = await collectDelta({
-        id,
-        status: 'completed',
-        created_at: Date.parse(local.createdAt) / 1000,
-        output_file_id: null,
-        metadata: {
-          submission_key: local.key,
-          delta_head: local.revision!.head,
-          delta_base: local.revision!.base,
-        },
-      })
-      if (!outputs) throw new Error('Local translation cannot require repairs')
-      selected = { id, outputs }
+    for (const local of pendingLocal) {
+      try {
+        const id = local.batchId!
+        const outputs = await collectDelta({
+          id,
+          status: 'completed',
+          created_at: Date.parse(local.createdAt) / 1000,
+          output_file_id: null,
+          metadata: {
+            submission_key: local.key,
+            delta_head: local.revision!.head,
+            delta_base: local.revision!.base,
+          },
+        })
+        if (!outputs)
+          throw new Error('Local translation cannot require repairs')
+        preflightOutputs(outputs)
+        selected = { id, outputs }
+        break
+      } catch {
+        deferredFailure = true
+        console.warn(
+          '::warning::Local translation ' +
+            hashSource(local.key).slice(0, 12) +
+            ' could not be verified. Check the source revision and retained receipt.',
+        )
+      }
     }
   }
   if (!selected && process.env.OPENAI_TRANSLATION_API_KEY) {
@@ -2309,9 +2537,9 @@ async function collectBatch(args: ParsedArgs): Promise<void> {
     }
   }
   if (!selected) {
-    if (metaFailed)
+    if (deferredFailure)
       throw new Error(
-        'Meta collection failed. Check response receipts before retrying.',
+        'Translation collection failed. Check response receipts before retrying.',
       )
     console.log('No unprocessed completed translation jobs found.')
     writeCollectedOutputs({

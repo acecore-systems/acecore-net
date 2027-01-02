@@ -23,6 +23,7 @@ export interface MetaJournalGroup {
   id: string
   createdAt: string
   processedAt?: string
+  manualReview?: 'invalid_after_repair'
   entries: MetaJournalEntry[]
   superseded?: {
     reason: 'translations_already_merged'
@@ -437,6 +438,7 @@ export async function finalizeMetaGroup(
     const group = journal.groups[id]
     if (
       !group ||
+      group.manualReview ||
       group.entries.some(
         (entry) => entry.state === 'queued' || entry.state === 'dispatching',
       )
@@ -594,6 +596,7 @@ export async function collectMetaGroup(
     .filter(
       (group) =>
         group.repairFor === repairFor &&
+        !group.manualReview &&
         !group.processedAt &&
         !processed.has(group.id),
     )
