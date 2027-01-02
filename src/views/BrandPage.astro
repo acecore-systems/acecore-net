@@ -1,0 +1,776 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import Breadcrumb from '../components/Breadcrumb.astro'
+import ArrowLink from '../components/ArrowLink.astro'
+import BrandGuides from '../components/BrandGuides.astro'
+import { getLocalizedUrl, t, type Locale } from '../i18n'
+
+interface Props {
+  locale: Locale
+}
+const { locale } = Astro.props
+const label = (key: string) => t(locale, 'pages.brand.' + key)
+const layouts = ['horizontal', 'stacked', 'wordmark', 'symbol'] as const
+const sheets = [
+  ['01-horizontal', 'horizontal'],
+  ['02-stacked-500', 'stacked'],
+  ['03-placement', 'spacing'],
+  ['04-capital-A', 'capital'],
+  ['05-lowercase', 'lowercase'],
+  ['06-symbol', 'arc'],
+  ['07-symbol-phi', 'space'],
+  ['08-colours', 'colors'],
+].map(([file, key]) => ({
+  src: '/brand/drawings/' + file + '.svg',
+  label: label(key),
+}))
+const inks = [
+  ['light', '#00022B', '#0000E6', '#F0F3FF'],
+  ['dark', '#FFFFFF', '#699AFF', '#394784'],
+]
+---
+
+<BaseLayout
+  title={label('title')}
+  description={label('description')}
+  showFloatingActions={false}
+  locale={locale}
+>
+  <div class="ac-container page-top identity" data-identity>
+    <Breadcrumb items={[{ label: label('title') }]} locale={locale} />
+    <header class="page-intro">
+      <h1 class="ac-page-title">{label('title')}</h1>
+      <p>{label('lead')}</p>
+    </header>
+
+    <section aria-label={label('layouts')} class="inspector">
+      <div class="tools" data-pagefind-ignore hidden>
+        <fieldset class="layouts">
+          <legend class="sr-only">{label('layouts')}</legend>
+          {layouts.map((key, i) => (
+            <label>
+              <input type="radio" name="layout" value={key} checked={i === 0} />
+              <span>{label(key)}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div class="options">
+          <label class="guides">
+            <input type="checkbox" name="lines" checked />
+            {label('guides')}
+          </label>
+          <label class="paint">
+            <span class="sr-only">{label('palette')}</span>
+            <select name="paint">
+              <option value="">{label('color')}</option>
+              <option value="-reverse">{label('reverse')}</option>
+              <option value="-navy">{label('navy')}</option>
+              <option value="-white">{label('white')}</option>
+              <option value="-black">{label('black')}</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="previews" data-ink="light" data-lines="true">
+        {layouts.map((key, i) => (
+          <figure data-layout={key}>
+            <div class="stage">
+              <div class="art">
+                <img
+                  src={'/brand/acecore-' + key + '.svg'}
+                  alt={'Acecore · ' + label(key)}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={i === 0 ? 'high' : 'auto'}
+                />
+                <BrandGuides layout={key} />
+              </div>
+            </div>
+            <figcaption>
+              <p>{label(key + 'Body')}</p>
+              <div class="downloads">
+                <a
+                  class="save"
+                  href={'/brand/acecore-' + key + '.svg'}
+                  download
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="19"
+                    height="19"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5" />
+                  </svg>
+                  {label('download')}
+                </a>
+                {key === 'stacked' && (
+                  <a
+                    class="square"
+                    href="/brand/acecore-stacked-500.svg"
+                    download
+                  >
+                    {label('square')} (SVG)
+                  </a>
+                )}
+              </div>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+
+    <section class="blueprints" aria-labelledby="plan-title" id="drawings">
+      <header>
+        <h2 id="plan-title" class="ac-section-title">
+          {label('plans')}
+        </h2>
+        <p>{label('planNote')}</p>
+      </header>
+      <div class="sheet-browser">
+        <ol role="list" class="sheet-list">
+          {sheets.map((sheet, i) => (
+            <li>
+              <a href={sheet.src} aria-current={i === 0 ? 'true' : undefined}>
+                <span class="num" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span>{sheet.label}</span>
+                <svg
+                  viewBox="0 0 20 20"
+                  width="18"
+                  height="18"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path d="M2 10h15m-6-6 6 6-6 6" />
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ol>
+        <div class="sheet-display">
+          <select class="choose-sheet" aria-label={label('plans')} hidden>
+            {sheets.map((sheet, i) => (
+              <option value={i}>
+                {String(i + 1).padStart(2, '0')}　{sheet.label}
+              </option>
+            ))}
+          </select>
+          <a
+            class="enlarge"
+            href={sheets[0].src}
+            aria-label={label('fullSize')}
+          >
+            <img
+              width="1680"
+              height="1188"
+              src={sheets[0].src}
+              alt={sheets[0].label}
+              loading="lazy"
+            />
+            <span>
+              <svg
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                stroke="currentColor"
+                stroke-width="1.8"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6M6 10h8m-4-4v8" />
+              </svg>
+              {label('fullSize')}
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="color-section" aria-labelledby="color-title">
+      <div>
+        <h2 class="ac-section-title" id="color-title">
+          {label('palette')}
+        </h2>
+        <p>{label('paletteNote')}</p>
+      </div>
+      <div class="palette">
+        {inks.map(([tone, ...colors]) => (
+          <figure class:list={['palette-row', tone]}>
+            <figcaption>{label(tone)}</figcaption>
+            {colors.map((color) => (
+              <div>
+                <span style={{ backgroundColor: color }}></span>
+                <code>{color}</code>
+              </div>
+            ))}
+          </figure>
+        ))}
+      </div>
+    </section>
+    <ArrowLink href={getLocalizedUrl('/about/', locale)} locale={locale}>
+      {label('goBack')}
+    </ArrowLink>
+
+    <dialog aria-labelledby="drawing-name" data-pagefind-ignore>
+      <div class="viewer">
+        <div class="viewer-bar">
+          <strong id="drawing-name"></strong>
+          <button type="button" data-zoom="out" aria-label={label('zoomOut')}>
+            −
+          </button>
+          <button
+            type="button"
+            data-zoom="fit"
+            aria-label={label('actualSize')}
+          >
+            100%
+          </button>
+          <button type="button" data-zoom="in" aria-label={label('zoomIn')}>
+            +
+          </button>
+          <a class="original" href={sheets[0].src} download>
+            SVG
+          </a>
+          <button
+            type="button"
+            data-close
+            aria-label={label('close')}
+            autofocus
+          >
+            ×
+          </button>
+        </div>
+        <div class="paper" tabindex="0">
+          <img
+            src={sheets[0].src}
+            alt={sheets[0].label}
+            width="1680"
+            height="1188"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    </dialog>
+  </div>
+</BaseLayout>
+
+<script>
+  import '../scripts/brand-viewer'
+</script>
+
+<style>
+  .identity {
+    --ink: #00022b;
+    --rule: #d3ddea;
+    --muted: #435774;
+    --action: #064ec7;
+    padding-bottom: clamp(64px, 8vw, 120px);
+    color: var(--ink);
+  }
+  .identity [hidden] {
+    display: none !important;
+  }
+  .identity .page-intro {
+    padding-bottom: clamp(32px, 3.8vw, 52px);
+    align-items: center;
+  }
+  .identity .page-intro h1 {
+    font-size: clamp(42px, 5vw, 72px);
+    color: var(--ink);
+  }
+  .identity .page-intro p {
+    max-width: 37em;
+  }
+  .identity p {
+    margin: 0;
+    line-height: 1.9;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .identity figure {
+    margin: 0;
+  }
+  .tools,
+  .options,
+  .guides,
+  .layouts,
+  .downloads,
+  .viewer-bar,
+  .save,
+  .enlarge span {
+    display: flex;
+    align-items: center;
+  }
+  .tools {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-block-end: 12px;
+  }
+  .layouts {
+    border: none;
+    margin: 0;
+    padding: 0;
+    gap: clamp(12px, 2.4vw, 36px);
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .layouts label {
+    position: relative;
+  }
+  .layouts input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    margin: 0;
+  }
+  .layouts span {
+    display: grid;
+    min-height: 46px;
+    place-items: center;
+    border-bottom: 3px solid transparent;
+    color: #455974;
+    font-weight: 700;
+  }
+  .layouts input:checked + span {
+    color: var(--action);
+    border-bottom-color: currentColor;
+  }
+  .layouts label:hover span {
+    color: var(--action);
+  }
+  .identity :is(a, button, select):focus-visible,
+  .layouts input:focus-visible + span,
+  .guides input:focus-visible {
+    outline: 3px solid #2662e6;
+    outline-offset: 4px;
+  }
+  .tools,
+  .options,
+  .enlarge span {
+    font-size: 0.95rem;
+  }
+  .options {
+    gap: 24px;
+  }
+  .guides {
+    min-height: 44px;
+    cursor: pointer;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .guides input {
+    margin: 0;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--action);
+    cursor: pointer;
+  }
+  .paint select,
+  .choose-sheet {
+    font: inherit;
+    border: 1px solid #afbed2;
+    background-color: white;
+    padding: 0 10px;
+    border-radius: 6px;
+    min-height: 44px;
+    color: var(--ink);
+  }
+  .paint select {
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+  .previews {
+    --paper: #fff;
+    --grid: rgb(24 78 163 / 5.8%);
+    --ruler: rgb(17 87 177 / 35%);
+    --axis: #bb8308;
+  }
+  .previews[data-ink='dark'] {
+    --paper: #00022b;
+    --grid: rgb(160 188 255 / 10%);
+    --ruler: rgb(154 193 255 / 65%);
+    --axis: #ffd97c;
+  }
+  .stage {
+    display: grid;
+    place-items: center;
+    height: clamp(270px, 30vw, 432px);
+    border: 1px solid var(--rule);
+    overflow: hidden;
+    background-color: var(--paper);
+  }
+  .previews[data-lines='true'] .stage {
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: clamp(20px, 2vw, 32px) clamp(20px, 2vw, 32px);
+    background-position: center;
+  }
+  .previews[data-lines='false'] .art :global(.construction) {
+    display: none;
+  }
+  .art {
+    position: relative;
+    width: 78%;
+  }
+  .art img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  [data-layout='wordmark'] .art {
+    width: 69%;
+  }
+  [data-layout='stacked'] .art {
+    width: min(70%, clamp(190px, 20.8vw, 300px));
+  }
+  [data-layout='symbol'] .art {
+    width: min(70%, clamp(182px, 20.8vw, 300px));
+  }
+  .previews figcaption {
+    display: flex;
+    gap: 16px 48px;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-block: 24px 16px;
+  }
+  .previews figcaption p {
+    max-width: 51em;
+    font-variant-numeric: tabular-nums;
+  }
+  .downloads {
+    flex-shrink: 0;
+    flex-direction: column;
+  }
+  .save {
+    gap: 9px;
+    min-height: 46px;
+    padding-inline: 22px;
+    background: var(--action);
+    color: white;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .save:hover {
+    background: #003c9f;
+  }
+  .square {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.875rem;
+    color: var(--action);
+    text-underline-offset: 4px;
+  }
+  .blueprints,
+  .color-section {
+    margin-block: clamp(52px, 6.6vw, 94px);
+  }
+  .blueprints header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    margin-bottom: 32px;
+  }
+  .sheet-browser,
+  .color-section {
+    display: grid;
+    grid-template-columns: minmax(255px, 28%) minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 68px);
+  }
+  .sheet-list {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .sheet-list li {
+    border-top: 1px solid var(--rule);
+  }
+  .sheet-list li:last-child {
+    border-bottom: 1px solid var(--rule);
+  }
+  .sheet-list a {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 8px;
+    min-height: clamp(52px, 5.3vw, 74px);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .sheet-list .num {
+    font-size: 0.85rem;
+    color: #536988;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+  }
+  .sheet-list a[aria-current],
+  .sheet-list a:hover {
+    color: var(--action);
+    background-color: #f1f6ff;
+  }
+  .sheet-list a[aria-current] .num {
+    color: var(--action);
+  }
+  .sheet-list svg {
+    visibility: hidden;
+  }
+  .sheet-list a[aria-current] svg,
+  .sheet-list a:hover svg {
+    visibility: visible;
+  }
+  .choose-sheet {
+    display: none;
+  }
+  .sheet-display {
+    min-width: 0;
+  }
+  .enlarge {
+    display: block;
+    color: var(--action);
+    text-decoration: none;
+  }
+  .enlarge img {
+    width: 100%;
+    height: auto;
+    display: block;
+    outline: 1px solid var(--rule);
+    outline-offset: -1px;
+    cursor: zoom-in;
+  }
+  .enlarge:hover img {
+    outline-color: var(--action);
+  }
+  .enlarge span {
+    gap: 8px;
+    justify-content: flex-end;
+    padding-top: 8px;
+    min-height: 44px;
+  }
+  .color-section {
+    padding-block: clamp(32px, 5vw, 72px);
+    border-block: 1px solid var(--rule);
+    margin-bottom: 44px;
+  }
+  .color-section h2 {
+    margin-bottom: 18px;
+  }
+  .palette-row {
+    display: grid;
+    grid-template-columns: 1fr repeat(3, minmax(0, 1fr));
+    align-items: center;
+    padding: clamp(16px, 2.4vw, 36px);
+    gap: 18px;
+  }
+  .palette-row.light {
+    background: white;
+    border: 1px solid var(--rule);
+  }
+  .palette-row.dark {
+    background: var(--ink);
+    color: white;
+  }
+  .palette-row figcaption {
+    font-weight: 700;
+  }
+  .palette-row span {
+    display: block;
+    height: 30px;
+    border: 1px solid rgb(136 160 198 / 18%);
+  }
+  .palette-row code {
+    display: block;
+    font-size: 0.925rem;
+    margin-top: 10px;
+    line-height: 1.3;
+  }
+  dialog {
+    width: 96vw;
+    height: 94vh;
+    height: 94dvh;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: #e4eaf5;
+    margin: auto;
+    color: var(--ink);
+  }
+  dialog::backdrop {
+    background: rgb(0 2 43 / 78%);
+  }
+  :global(html:has(dialog[open] .viewer)) {
+    overflow: hidden;
+  }
+  .viewer {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .viewer-bar {
+    gap: 4px;
+    background: white;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .viewer-bar strong {
+    flex: 1;
+    padding-inline: 8px;
+  }
+  .viewer-bar :is(a, button) {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    color: var(--ink);
+    background: white;
+    border: 0;
+    font-size: 1.45rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .viewer-bar :is(a, button):hover {
+    background: #ebf2ff;
+  }
+  .viewer-bar :is(.original, [data-zoom='fit']) {
+    font-size: 0.925rem;
+    font-weight: 600;
+  }
+  .viewer-bar button:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+  .paper {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .paper img {
+    flex: none;
+    display: block;
+    max-width: none;
+    height: auto;
+    margin: auto;
+    align-self: start;
+  }
+  @media (max-width: 900px) {
+    .identity .page-intro {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .identity .page-intro p {
+      max-width: 100%;
+    }
+    .sheet-browser,
+    .color-section {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .interactive .sheet-list {
+      display: none;
+    }
+    .choose-sheet {
+      display: block;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+    .blueprints header {
+      margin-bottom: 18px;
+    }
+    .stage {
+      height: 260px;
+    }
+    .art {
+      width: 86%;
+    }
+    [data-layout='wordmark'] .art {
+      width: 80%;
+    }
+    .previews figcaption {
+      gap: 16px;
+    }
+    .previews figcaption,
+    .downloads {
+      flex-wrap: wrap;
+    }
+    .downloads {
+      flex-direction: row;
+      gap: 16px;
+    }
+  }
+  @media (max-width: 620px) {
+    .tools {
+      font-size: 0.875rem;
+    }
+    .options {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      justify-content: space-between;
+    }
+    .layouts {
+      justify-content: space-between;
+      gap: 0 12px;
+      width: 100%;
+    }
+    .previews figcaption {
+      padding-top: 16px;
+    }
+    .stage {
+      height: clamp(158px, 43vw, 225px);
+    }
+    [data-layout='stacked'] .stage,
+    [data-layout='symbol'] .stage {
+      height: 265px;
+    }
+    .identity p {
+      line-height: 1.8;
+      font-size: 0.97rem;
+    }
+    .palette-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 18px 14px;
+    }
+    .palette-row figcaption {
+      grid-column: 1 / -1;
+    }
+    .palette-row code {
+      font-size: clamp(0.7rem, 3.2vw, 0.925rem);
+    }
+    .viewer-bar {
+      flex-wrap: wrap;
+      justify-content: space-between;
+      padding: 8px;
+    }
+    .viewer-bar strong {
+      flex: 0 0 100%;
+    }
+    .downloads {
+      max-width: 100%;
+    }
+    .paint {
+      max-width: 100%;
+    }
+    .guides {
+      flex-shrink: 0;
+    }
+  }
+</style>

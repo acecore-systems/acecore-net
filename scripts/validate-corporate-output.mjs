@@ -72,6 +72,20 @@ for (const name of pageNames) {
   )
 }
 
+const brandCopy = JSON.parse(await read('src/i18n/source/ja/pages/brand.json'))
+const logoLayouts = ['horizontal', 'stacked', 'wordmark', 'symbol']
+const logoInks = ['', '-reverse', '-navy', '-white', '-black']
+
+// The downloads are shared by all locales. Check each file once.
+for (const layout of [...logoLayouts, 'stacked-500']) {
+  for (const ink of logoInks) {
+    const path = 'dist/brand/acecore-' + layout + ink + '.svg'
+    const svg = await read(path)
+    assert.match(svg, /<svg\s/, path)
+    assert.doesNotMatch(svg, /<(?:text|script|image)\b/i, path)
+  }
+}
+
 const sitemap = await read('dist/sitemap-0.xml')
 for (const locale of locales) {
   const prefix = locale === 'ja' ? '' : `/${locale}`
@@ -118,6 +132,45 @@ for (const locale of locales) {
   )
   const home = await getPage(`${prefix}/`)
   const about = await getPage(`${prefix}/about/`)
+  const brandPath = prefix + '/brand/'
+  const brand = await getPage(brandPath)
+  const copy = locale === 'ja' ? brandCopy : translations.brand
+  checkShape(brandCopy, copy, locale + '.brand')
+  assert.equal(brand('main h1').text().trim(), copy.title)
+  assert.ok(sitemap.includes('https://acecore.net' + brandPath))
+  for (const link of ['main', 'footer']) {
+    assert.ok(
+      about(link + ' a[href="' + brandPath + '"]').length,
+      brandPath + ' ' + link,
+    )
+  }
+  assert.deepEqual(
+    brand('[name="paint"] option')
+      .map((_, option) => brand(option).attr('value'))
+      .get(),
+    logoInks,
+  )
+  for (const layout of logoLayouts) {
+    const panel = brand('figure[data-layout="' + layout + '"]')
+    const file = '/brand/acecore-' + layout + '.svg'
+    assert.equal(panel.find('img').attr('src'), file)
+    assert.equal(panel.find('a.save[download]').attr('href'), file)
+    assert.equal(panel.find('.construction').length, 1)
+  }
+  assert.equal(
+    brand('.square[download]').attr('href'),
+    '/brand/acecore-stacked-500.svg',
+  )
+  const sheets = brand('.sheet-list a')
+    .map((_, a) => brand(a).attr('href'))
+    .get()
+  assert.equal(new Set(sheets).size, 8)
+  assert.equal(brand('select.choose-sheet option').length, sheets.length)
+  for (const sheet of sheets) {
+    assert.match(sheet, /^\/brand\/drawings\/\d{2}-[a-zA-Z\d-]+\.svg$/)
+    await access(new URL('dist' + sheet, root))
+  }
+
   assert.equal(
     translated.common.pageContents?.trim().length > 0,
     true,
@@ -535,5 +588,5 @@ for (const locale of locales) {
   }
 }
 console.log(
-  'Validated 72 corporate pages, 18 news article routes, 9 translation sets, CMS fields, complete philosophy and vision, responsive hero controls, image context, inquiry context, analytics, floating controls, service destinations and retired pricing output.',
+  'Validated 72 corporate pages, 9 logo design pages, 25 logo files, 8 drawings, 18 news article routes, 9 translation sets, CMS fields, complete philosophy and vision, responsive hero controls, image context, inquiry context, analytics, floating controls, service destinations and retired pricing output.',
 )

@@ -7,8 +7,13 @@
  * フォント: Noto Sans JP（Bold 700）を CDN から取得しメモリにキャッシュする。
  * デザイン: Acecore ブランドカラーのグラデーション背景にタイトルを白文字で表示する。
  */
+import { readFileSync } from 'node:fs'
 import satori from 'satori'
 import sharp from 'sharp'
+
+const whiteLogo =
+  'data:image/svg+xml;base64,' +
+  readFileSync('public/brand/acecore-horizontal-white.svg', 'base64')
 
 /** Noto Sans JP Bold フォントの CDN URL */
 const FONT_URL =
@@ -61,52 +66,13 @@ export async function generateOgImage(title: string): Promise<Buffer> {
         },
         children: [
           {
-            type: 'div',
+            type: 'img',
             props: {
-              style: {
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                marginBottom: '40px',
-              },
-              children: [
-                {
-                  type: 'div',
-                  props: {
-                    style: {
-                      width: '48px',
-                      height: '48px',
-                      borderRadius: '50%',
-                      background: 'rgba(255,255,255,0.2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    },
-                    children: {
-                      type: 'div',
-                      props: {
-                        style: {
-                          width: '18px',
-                          height: '18px',
-                          background: 'white',
-                          transform: 'rotate(45deg)',
-                        },
-                      },
-                    },
-                  },
-                },
-                {
-                  type: 'span',
-                  props: {
-                    style: {
-                      fontSize: '28px',
-                      color: 'rgba(255,255,255,0.8)',
-                      letterSpacing: '2px',
-                    },
-                    children: 'Acecore',
-                  },
-                },
-              ],
+              src: whiteLogo,
+              alt: 'Acecore',
+              width: 260,
+              height: 48,
+              style: { marginBottom: '40px' },
             },
           },
           {

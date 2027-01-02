@@ -15,16 +15,18 @@
     linear-gradient(var(--wash), var(--wash)) padding-box,
     var(--paint) border-box;
 }
-.brand-corporate-name,
 .brand-service-name {
   color: var(--brand-neutral);
   -webkit-text-fill-color: var(--brand-neutral);
   background: none;
   white-space: nowrap;
 }
-.brand-corporate-name > .brand-letter {
-  color: #0656d9;
-  -webkit-text-fill-color: #0656d9;
+.brand-wordmark {
+  display: inline-block;
+  width: 4.8em;
+  height: auto;
+  max-width: 100%;
+  vertical-align: -0.04em;
 }
 
 :root {
@@ -44,14 +46,9 @@
     color-mix(in srgb, var(--brand) 22%, #00022b) 125%
   );
   --logo-paint: #00022b;
-  --logo-pale-paint: radial-gradient(
-    ellipse 101.333% 90.667% at 21.333% 19.2%,
-    #ffffff 0%,
-    #f0f3ff 55%,
-    #e1e7f0 100%
-  );
+  --logo-pale-paint: #f0f3ff;
   --logo-on-theme: #ffffff;
-  --logo-center: #0656d9;
+  --logo-center: #0000e6;
   --logo-center-on-theme: #ffffff;
   --logo-theme-background: radial-gradient(
     ellipse 120% 135% at 0% 0%,
