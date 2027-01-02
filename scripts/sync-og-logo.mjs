@@ -2,23 +2,20 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
-// OGの既存構図・文字を保持し、白い読み面上のロゴだけを正本SVGへ同期する。
+// 外側の寸法だけを指定し、文字とシンボルは一つの横組み SVG のまま使う。
 const logo = await readFile(
-  new URL('../public/logo.svg', import.meta.url),
-  'utf8',
+  new URL('../public/brand/acecore-horizontal.svg', import.meta.url),
+  'base64',
 )
 const sourceUrl = new URL('../public/uploads/og-default.svg', import.meta.url)
 const source = await readFile(sourceUrl, 'utf8')
-const mark = logo.replace(
-  /<svg\b[^>]*>/,
-  '<svg width="76" height="76" viewBox="0 0 375 374.999991">',
-)
+const slot =
+  /(<image id="acecore"[^>]*href=")data:image\/svg\+xml;base64,[^"]+"/
+if (!slot.test(source)) throw new Error('OG内の同期対象ロゴが見つかりません')
 const next = source.replace(
-  /(<g transform="translate\(76 54\)">\s*)<svg\b[\s\S]+?<\/svg>/,
-  (_, prefix) => prefix + mark.trim(),
+  slot,
+  (_, start) => start + 'data:image/svg+xml;base64,' + logo + '"',
 )
-if (!source.includes('<g transform="translate(76 54)">'))
-  throw new Error('OG内の同期対象ロゴが見つかりません')
 await writeFile(sourceUrl, next)
 await sharp(Buffer.from(next))
   .png()

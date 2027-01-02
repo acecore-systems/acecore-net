@@ -38,7 +38,7 @@ const organizationLd = {
   name: SITE.name,
   legalName: SITE.legalName,
   url: SITE.url,
-  logo: 'https://acecore.net/favicon.svg',
+  logo: 'https://acecore.net/logo.svg',
   description: t(locale, 'meta.defaultDescription'),
   address: {
     '@type': 'PostalAddress',
@@ -203,6 +203,9 @@ const aboutPageLd = {
           </dd>
         </div>
       </dl>
+      <ArrowLink href={u('/brand/')} locale={locale} class="mt-6">
+        {t(locale, 'pages.brand.title')}
+      </ArrowLink>
     </div>
   </section>
   {officers.length > 0 && (

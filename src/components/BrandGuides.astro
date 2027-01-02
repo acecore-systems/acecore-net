@@ -1,0 +1,92 @@
+---
+interface Props {
+  layout: 'horizontal' | 'stacked' | 'wordmark' | 'symbol'
+}
+const { layout } = Astro.props
+// 公式SVGの各座標系に合わせる。図面は文字高80、シンボルは375角。
+const boxes = {
+  horizontal: '-2.64 -34.36136 728.7602 134.72272',
+  stacked: '0 0 328.16612672 367.61876212',
+  wordmark: '0 0 328.16612672 52.34795893',
+  symbol: '-5.625 -5.625 386.25 386.25',
+}
+const mark = {
+  horizontal: 'translate(0 -31.72136) scale(0.3451805843)',
+  stacked: 'translate(9.33434009 0) scale(0.8253265241)',
+  symbol: '',
+}
+const type = {
+  horizontal: 'translate(132.64272 0)',
+  stacked: 'translate(-0.86723911 323.0673077) scale(0.556893180156)',
+  wordmark: 'translate(-0.86723911 7.79650452) scale(0.556893180156)',
+}
+const circles = [104.8, 188.96874, 279.56874, 363.73748, 510.83748]
+---
+
+<svg
+  class="construction"
+  viewBox={boxes[layout]}
+  aria-hidden="true"
+  fill="none"
+  stroke="currentColor"
+>
+  {layout !== 'wordmark' && (
+    <g transform={mark[layout]}>
+      <rect width="375" height="375" />
+      <path d="M187.5 -30V405 M-30 187.5H405" />
+      <g class="radii">
+        {[169.23, 124.28, 46.585].map((r) => (
+          <circle cx="187.5" cy="187.5" r={r} />
+        ))}
+      </g>
+      <path class="axis" d="M-28 403 403 -28" />
+    </g>
+  )}
+  {layout !== 'symbol' && layout !== 'stacked' && (
+    <g transform={type[layout]}>
+      <path d="M-16 -14H611 M-16 0H611 M-16 80H611 M1.557 -38V107 M590.837 -38V107" />
+      <path d="M51 -38V107 M30 49.443H73" class="axis" />
+      <g class="radii">
+        {circles.map((x) => (
+          <g>
+            <circle cx={x + 40} cy="40" r="40" />
+            <circle cx={x + 40} cy="40" r="24.469" />
+            <path d={'M' + (x + 40) + ' -12V92'} />
+          </g>
+        ))}
+        <path d="M94 40H609" />
+      </g>
+    </g>
+  )}
+  {layout === 'horizontal' && (
+    <path d="M-26 -31.72136H746 M-26 97.72136H746 M-26 33H180" />
+  )}
+  {layout === 'stacked' && (
+    <g>
+      <rect y="315.2708" width="328.1661" height="52.348" />
+      <path class="axis" d="M164.083 -24V392" />
+    </g>
+  )}
+</svg>
+
+<style>
+  .construction {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    color: var(--ruler);
+  }
+  .construction :is(path, rect, circle) {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 1;
+  }
+  .radii {
+    stroke-dasharray: 3 3;
+  }
+  .axis {
+    stroke: var(--axis);
+  }
+</style>

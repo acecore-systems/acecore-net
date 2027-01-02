@@ -3,6 +3,7 @@ import blogTranslations from './blog.json'
 import commonTranslations from './common.json'
 import legacyTagTranslations from './legacy-tags.json'
 import aboutPageTranslations from './pages/about.json'
+import brandPageTranslations from './pages/brand.json'
 import acestudioPageTranslations from './pages/acestudio.json'
 import contactPageTranslations from './pages/contact.json'
 import homePageTranslations from './pages/home.json'
@@ -139,6 +140,7 @@ const jaTranslations = {
     [pageTranslationKeys.home]: homePageTranslations,
     [pageTranslationKeys['not-found']]: notFoundPageTranslations,
     [pageTranslationKeys.about]: aboutPageTranslations,
+    [pageTranslationKeys.brand]: brandPageTranslations,
     [pageTranslationKeys.services]: servicesPageTranslations,
     [pageTranslationKeys.pricing]: pricingPageTranslations,
     [pageTranslationKeys.contact]: contactPageTranslations,

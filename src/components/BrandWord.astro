@@ -4,20 +4,26 @@ interface Props {
   kind: 'corporate' | 'service'
 }
 const { word, kind } = Astro.props
-const index = kind === 'corporate' ? (word === 'Acecore' ? 3 : -1) : 0
 ---
 
-<span
-  class={kind === 'corporate' ? 'brand-corporate-name' : 'brand-service-name'}
-  data-brand={kind === 'service' ? word.toLowerCase() : undefined}
->
-  {index < 0 ? (
-    word
-  ) : (
-    <>
-      {word.slice(0, index)}
-      <span class="brand-letter">{word[index]}</span>
-      {word.slice(index + 1)}
-    </>
-  )}
-</span>
+{kind === 'corporate' && word === 'Acecore' ? (
+  <>
+    <span class="sr-only">{word}</span>
+    <img
+      class="brand-wordmark"
+      src="/brand/acecore-wordmark.svg"
+      alt={word}
+      aria-hidden="true"
+      width="328"
+      height="52"
+      loading="lazy"
+    />
+  </>
+) : kind === 'service' ? (
+  <span class="brand-service-name" data-brand={word.toLowerCase()}>
+    <span class="brand-letter">{word[0]}</span>
+    {word.slice(1)}
+  </span>
+) : (
+  word
+)}

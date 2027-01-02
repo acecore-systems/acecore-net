@@ -989,8 +989,8 @@ a[data-department]:focus-visible,
   gap: 10px;
 }
 .site-brand img {
-  width: 32px;
-  height: 32px;
+  width: 173px;
+  height: auto;
 }
 .site-desktop-nav {
   gap: 4px;
@@ -1087,6 +1087,7 @@ a[data-department]:focus-visible,
 }
 .site-footer .footer-wordmark {
   display: block;
+  width: min(100%, 330px);
   color: var(--brand-neutral);
   font-size: clamp(42px, 6vw, 80px);
   font-weight: 800;
@@ -1775,8 +1776,7 @@ a[data-department]:focus-visible,
     gap: 6px;
   }
   .site-brand img {
-    width: 26px;
-    height: 26px;
+    width: clamp(112px, 37vw, 141px);
   }
   .site-footer > div {
     padding-block: 48px 24px;

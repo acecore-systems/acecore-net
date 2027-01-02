@@ -3,6 +3,7 @@ export const pageTranslationKeys = {
   home: 'home',
   'not-found': 'notFound',
   about: 'about',
+  brand: 'brand',
   services: 'services',
   pricing: 'pricing',
   contact: 'contact',
